@@ -11,6 +11,16 @@ export const WebsiteConfig = {
     siteDescription: "Yaoundé, Cameroon | September 17–19, 2026 | Co-located with PyCon Cameroon",
     siteUrl: "https://2026.ubuntu-cm.org",
     // Slim notice at the top of every page. Set enabled to false for the next edition.
+    // Dates of this edition, used by the schedule page (saved sessions, reminders).
+    // Times on the schedule are local times at this UTC offset (Africa/Douala).
+    event: {
+        year: 2026,
+        startDate: "2026-09-17",
+        endDate: "2026-09-19",
+        utcOffset: "+01:00",
+        venue: "Girafe Hôtel",
+        city: "Yaoundé",
+    },
     eventEndedNotice: {
         enabled: true,
         reportUrl: "https://cm.pycon.org/report",

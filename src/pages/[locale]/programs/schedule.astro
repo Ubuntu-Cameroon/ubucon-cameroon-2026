@@ -3,6 +3,7 @@
 // UbuCon Korea timetable. Data comes from src/data/program.ts, not from Indico.
 import { getRelativeLocaleUrlList } from 'astro:i18n';
 import Shell from "../../../layouts/Shell.astro";
+import { WebsiteConfig } from "../../../config";
 import { useTranslations, type TranslationKey } from "../../../i18n/utils.ts";
 import { extractLocaleFromUrl } from "../../../paraglide/runtime";
 import {
@@ -60,6 +61,23 @@ const typeChip: Record<ProgramSession["type"], string> = {
 };
 
 const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr : s.title;
+
+// Values for the filters, save buttons and reminders (see the script below).
+const event = WebsiteConfig.event;
+const langGroup = (lang?: ProgramSession["lang"]) => lang === "enfr" || lang === "fren" ? "bilingual" : lang ?? "";
+const allSessions = programDays.flatMap((d) => d.sessions.filter((s) => !isPause(s)));
+const typeOrder: ProgramSession["type"][] = ["keynote", "talk", "workshop", "panel", "lightning"];
+const typesPresent = typeOrder.filter((t) => allSessions.some((s) => s.type === t));
+const langsPresent = (["en", "fr", "bilingual"] as const).filter((l) => allSessions.some((s) => langGroup(s.lang) === l));
+const langFilterLabel = { en: "EN", fr: "FR", bilingual: m("schedule_filter_bilingual") };
+const sessionId = (dayKey: string, s: ProgramSession) => s.pyconId ?? `${dayKey}-${s.time.replace(":", "")}`;
+const scheduleText = {
+	count: m("schedule_count"), savedCount: m("schedule_saved_count"),
+	save: m("schedule_save"), saved: m("schedule_saved"),
+	notifyOn: m("schedule_notify_on"), notifyDenied: m("schedule_notify_denied"),
+	notifyUnsupported: m("schedule_notify_unsupported"), notificationTitle: m("schedule_notification_title"),
+	noSavedFuture: m("schedule_no_saved_future"), speakers: m("schedule_speakers"),
+};
 ---
 
 <Shell title={m("schedule_title")} description={m("schedule_description")}>
@@ -85,6 +103,51 @@ const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr 
 				<time datetime={programUpdated}>{updatedFormat.format(new Date(`${programUpdated}T12:00:00+01:00`))}</time>
 			</span>
 		</p>
+
+		<div id="schedule-tools" class="schedule-tools" role="region" aria-label={m("schedule_tools_label")}
+			data-year={event.year} data-end-date={event.endDate} data-utc-offset={event.utcOffset}
+			data-text={JSON.stringify(scheduleText)} hidden>
+			<div class="p-notification--information" id="schedule-ended" hidden>
+				<div class="p-notification__content">
+					<p class="p-notification__message">{m("schedule_ended_note")}</p>
+				</div>
+			</div>
+			<div class="filter-groups">
+				<div class="filter-group" role="group" aria-labelledby="filter-type-label">
+					<span id="filter-type-label" class="filter-label">{m("schedule_filter_type")}</span>
+					{typesPresent.map((t) => (
+						<button type="button" class="p-chip" aria-pressed="false" data-filter="type" data-value={t}>
+							<span class="p-chip__value">{m(`schedule_type_${t}` as TranslationKey)}</span>
+						</button>
+					))}
+				</div>
+				<div class="filter-group" role="group" aria-labelledby="filter-lang-label">
+					<span id="filter-lang-label" class="filter-label">{m("schedule_filter_lang")}</span>
+					{langsPresent.map((l) => (
+						<button type="button" class="p-chip" aria-pressed="false" data-filter="lang" data-value={l}>
+							<span class="p-chip__value">{langFilterLabel[l]}</span>
+						</button>
+					))}
+				</div>
+				<div class="filter-group">
+					<button type="button" class="p-chip" aria-pressed="false" data-filter="saved" data-value="1">
+						<span class="p-chip__value">★ {m("schedule_filter_saved")}</span>
+					</button>
+					<button type="button" class="p-button--base is-small u-no-margin--bottom" id="filter-clear">{m("schedule_filter_clear")}</button>
+				</div>
+			</div>
+			<p class="filter-status" aria-live="polite">
+				<span id="filter-count"></span> · <span id="saved-count"></span>
+			</p>
+			<div class="reminder-tools">
+				<button type="button" class="p-button is-small" id="calendar-saved">{m("schedule_calendar_saved")}</button>
+				<button type="button" class="p-button is-small" id="notify-saved">{m("schedule_notify")}</button>
+				<div class="reminder-notes">
+				<p class="p-text--small u-text--muted u-no-margin--bottom" id="reminder-note">{m("schedule_notify_note")}</p>
+				<p class="p-text--small u-no-margin--bottom" id="reminder-status" aria-live="polite"></p>
+				</div>
+			</div>
+		</div>
 	</div>
 
 	{programDays.map((day) => {
@@ -116,7 +179,7 @@ const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr 
 							const badge = langBadge(s.lang);
 							if (isPause(s)) {
 								return (
-									<tr class="is-pause">
+									<tr class="is-pause" data-row="pause">
 										<th scope="row" class="schedule-time">
 											{s.time}{s.end && <><br /><span class="u-text--muted">{s.end}</span></>}
 										</th>
@@ -128,8 +191,15 @@ const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr 
 							const before = Math.max(sessionRooms.indexOf(true), 0);
 							const span = sessionRooms.filter(Boolean).length;
 							const after = Math.max(rooms.length - before - span, 0);
+							const id = sessionId(day.key, s);
+							const roomLabel = s.room ? `${m("schedule_room")} ${s.room}, ` : "";
 							return (
-								<tr>
+								<tr data-row="session" data-id={id} data-type={s.type} data-lang={langGroup(s.lang)}
+									data-start={`${day.date}T${s.time}:00${event.utcOffset}`}
+									data-end={s.end ? `${day.date}T${s.end}:00${event.utcOffset}` : undefined}
+									data-title={s.title} data-speaker={s.speaker}
+									data-url={s.pyconId ? `${pyconSessionBaseUrl}${s.pyconId}` : pyconAgendaUrl}
+									data-location={`${event.venue}, ${roomLabel}${event.city}`}>
 									<th scope="row" class="schedule-time">
 										{s.time}{s.end && <><br /><span class="u-text--muted">{s.end}</span></>}
 									</th>
@@ -172,6 +242,15 @@ const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr 
 												{s.slides && <a href={s.slides} target="_blank" rel="noopener">{m("schedule_slides")} ›</a>}
 											</p>
 										)}
+										<div class="session__actions" hidden>
+											<button type="button" class="p-button--base is-small u-no-margin--bottom session__save" aria-pressed="false">
+												<span class="session__star" aria-hidden="true">☆</span>
+												<span class="session__save-label">{m("schedule_save")}</span>
+											</button>
+											<button type="button" class="p-button--base is-small u-no-margin--bottom session__calendar">
+												{m("schedule_add_calendar")}
+											</button>
+										</div>
 									</td>
 									{Array.from({ length: after }).map(() => <td></td>)}
 								</tr>
@@ -185,6 +264,241 @@ const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr 
 	})}
 </div>
 </Shell>
+
+<script>
+	// Filters, saved sessions and reminders for the schedule. Progressive enhancement:
+	// without JavaScript the tools stay hidden and the table still works.
+	type Text = Record<string, string>;
+
+	const tools = document.getElementById("schedule-tools");
+	if (tools) initSchedule(tools);
+
+	function initSchedule(tools: HTMLElement) {
+		const text: Text = JSON.parse(tools.dataset.text ?? "{}");
+		const year = tools.dataset.year ?? "";
+		const utcOffset = tools.dataset.utcOffset ?? "+00:00";
+		const savedKey = `ubucon-cm-${year}-saved`;
+		const notifyKey = `ubucon-cm-${year}-notify`;
+		const params = new URLSearchParams(location.search);
+
+		// Hidden test mode: ?demo-time=2026-09-18T09:00 (venue local time) replaces "now"
+		// for the reminder logic and the past-session check only.
+		const demo = params.get("demo-time");
+		const demoTime = demo ? Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(demo) ? demo : `${demo}${demo.length === 16 ? ":00" : ""}${utcOffset}`) : NaN;
+		const demoOffset = isNaN(demoTime) ? 0 : demoTime - Date.now();
+		const now = () => Date.now() + demoOffset;
+		if (demoOffset) console.info(`[schedule] demo time: ${new Date(now()).toISOString()}`);
+
+		const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-row="session"]')];
+		const pauses = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-row="pause"]')];
+		const chips = [...tools.querySelectorAll<HTMLButtonElement>("button[data-filter]")];
+		const start = (row: HTMLElement) => Date.parse(row.dataset.start ?? "");
+		const isFuture = (row: HTMLElement) => start(row) > now();
+
+		// Saved sessions
+		const readSaved = (): Set<string> => {
+			try { return new Set(JSON.parse(localStorage.getItem(savedKey) ?? "[]")); } catch { return new Set(); }
+		};
+		let saved = readSaved();
+		const writeSaved = () => {
+			try { localStorage.setItem(savedKey, JSON.stringify([...saved])); } catch { /* storage unavailable */ }
+		};
+
+		// Filters, restored from and written to the URL
+		const filters = {
+			type: new Set((params.get("type") ?? "").split(",").filter(Boolean)),
+			lang: new Set((params.get("lang") ?? "").split(",").filter(Boolean)),
+			saved: params.get("saved") === "1",
+		};
+
+		const writeUrl = () => {
+			const url = new URL(location.href);
+			for (const key of ["type", "lang", "saved"]) url.searchParams.delete(key);
+			if (filters.type.size) url.searchParams.set("type", [...filters.type].join(","));
+			if (filters.lang.size) url.searchParams.set("lang", [...filters.lang].join(","));
+			if (filters.saved) url.searchParams.set("saved", "1");
+			history.replaceState(null, "", url);
+		};
+
+		const render = () => {
+			let shown = 0;
+			for (const row of rows) {
+				const id = row.dataset.id ?? "";
+				const visible = (!filters.type.size || filters.type.has(row.dataset.type ?? ""))
+					&& (!filters.lang.size || filters.lang.has(row.dataset.lang ?? ""))
+					&& (!filters.saved || saved.has(id));
+				row.hidden = !visible;
+				if (visible) shown++;
+
+				const isSaved = saved.has(id);
+				const save = row.querySelector<HTMLButtonElement>(".session__save");
+				if (save) {
+					save.setAttribute("aria-pressed", String(isSaved));
+					save.querySelector(".session__star")!.textContent = isSaved ? "★" : "☆";
+					save.querySelector(".session__save-label")!.textContent = isSaved ? text.saved : text.save;
+				}
+				row.classList.toggle("is-saved", isSaved);
+			}
+			for (const row of pauses) row.hidden = filters.saved;
+			for (const chip of chips) {
+				const f = chip.dataset.filter as "type" | "lang" | "saved";
+				const on = f === "saved" ? filters.saved : filters[f].has(chip.dataset.value ?? "");
+				chip.setAttribute("aria-pressed", String(on));
+			}
+			tools.querySelector("#filter-count")!.textContent = text.count
+				.replace("%shown%", String(shown)).replace("%total%", String(rows.length));
+			tools.querySelector("#saved-count")!.textContent = text.savedCount.replace("%n%", String(saved.size));
+			updateReminderButtons();
+		};
+
+		for (const chip of chips) {
+			chip.addEventListener("click", () => {
+				const f = chip.dataset.filter as "type" | "lang" | "saved";
+				const value = chip.dataset.value ?? "";
+				if (f === "saved") filters.saved = !filters.saved;
+				else if (filters[f].has(value)) filters[f].delete(value);
+				else filters[f].add(value);
+				writeUrl();
+				render();
+			});
+		}
+		tools.querySelector("#filter-clear")!.addEventListener("click", () => {
+			filters.type.clear(); filters.lang.clear(); filters.saved = false;
+			writeUrl();
+			render();
+		});
+
+		// Calendar files (.ics), with a display alarm 15 minutes before each session
+		const icsDate = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+		const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+		// Lines longer than 75 octets are folded (RFC 5545), without splitting a character.
+		const encoder = new TextEncoder();
+		const fold = (line: string) => {
+			const parts: string[] = [];
+			let current = "";
+			let bytes = 0;
+			for (const char of line) {
+				const size = encoder.encode(char).length;
+				if (bytes + size > 74) { parts.push(current); current = " "; bytes = 1; }
+				current += char;
+				bytes += size;
+			}
+			parts.push(current);
+			return parts.join("\r\n");
+		};
+		const buildIcs = (list: HTMLElement[]) => {
+			const stamp = icsDate(Date.now());
+			const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", `PRODID:-//Ubuntu Cameroon//UbuCon Cameroon ${year}//EN`, "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+			for (const row of list) {
+				const d = row.dataset;
+				const begin = start(row);
+				const end = d.end ? Date.parse(d.end) : begin + 30 * 60 * 1000;
+				lines.push(
+					"BEGIN:VEVENT",
+					`UID:${d.id}@ubucon-cm-${year}`,
+					`DTSTAMP:${stamp}`,
+					`DTSTART:${icsDate(begin)}`,
+					`DTEND:${icsDate(end)}`,
+					`SUMMARY:${icsText(d.title ?? "")}`,
+					`LOCATION:${icsText(d.location ?? "")}`,
+					`URL:${d.url ?? ""}`,
+					`DESCRIPTION:${icsText([d.speaker ? `${text.speakers}: ${d.speaker}` : "", d.url ?? ""].filter(Boolean).join("\n"))}`,
+					"BEGIN:VALARM",
+					"ACTION:DISPLAY",
+					`DESCRIPTION:${icsText(d.title ?? "")}`,
+					"TRIGGER:-PT15M",
+					"END:VALARM",
+					"END:VEVENT",
+				);
+			}
+			lines.push("END:VCALENDAR");
+			return lines.map(fold).join("\r\n") + "\r\n";
+		};
+		const download = (name: string, content: string) => {
+			const url = URL.createObjectURL(new Blob([content], { type: "text/calendar;charset=utf-8" }));
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = name;
+			document.body.append(a);
+			a.click();
+			a.remove();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+		};
+		const savedFutureRows = () => rows.filter((r) => saved.has(r.dataset.id ?? "") && isFuture(r));
+
+		// Browser notifications, only while the page is open
+		const status = tools.querySelector<HTMLElement>("#reminder-status")!;
+		const calendarSaved = tools.querySelector<HTMLButtonElement>("#calendar-saved")!;
+		const notifySaved = tools.querySelector<HTMLButtonElement>("#notify-saved")!;
+		let timers: number[] = [];
+		const scheduleNotifications = () => {
+			timers.forEach((t) => clearTimeout(t));
+			timers = [];
+			if (!("Notification" in window) || Notification.permission !== "granted") return;
+			for (const row of savedFutureRows()) {
+				const delay = start(row) - 10 * 60 * 1000 - now();
+				if (delay > 2 ** 31 - 1) continue; // too far ahead for setTimeout; scheduled on a later visit
+				const fire = () => new Notification(text.notificationTitle, {
+					body: [row.dataset.title, row.dataset.speaker].filter(Boolean).join(" · "),
+					tag: `ubucon-cm-${year}-${row.dataset.id}`,
+				});
+				timers.push(window.setTimeout(fire, Math.max(delay, 0)));
+				console.info(`[schedule] reminder for "${row.dataset.title}" in ${Math.round(Math.max(delay, 0) / 60000)} min`);
+			}
+		};
+
+		function updateReminderButtons() {
+			const anyFuture = rows.some(isFuture);
+			const future = savedFutureRows().length > 0;
+			for (const row of rows) {
+				row.querySelector<HTMLElement>(".session__calendar")!.hidden = !isFuture(row);
+			}
+			calendarSaved.disabled = !future;
+			notifySaved.disabled = !future;
+			tools.querySelector<HTMLElement>(".reminder-tools")!.hidden = !anyFuture;
+			const notifyOn = localStorage.getItem(notifyKey) === "1" && "Notification" in window && Notification.permission === "granted";
+			if (notifyOn) status.textContent = text.notifyOn;
+			else if (anyFuture && !future) status.textContent = text.noSavedFuture;
+			else status.textContent = "";
+		}
+
+		for (const row of rows) {
+			const actions = row.querySelector<HTMLElement>(".session__actions")!;
+			actions.hidden = false;
+			actions.querySelector(".session__save")!.addEventListener("click", () => {
+				saved = readSaved();
+				const id = row.dataset.id ?? "";
+				if (saved.has(id)) saved.delete(id); else saved.add(id);
+				writeSaved();
+				render();
+				scheduleNotifications();
+			});
+			actions.querySelector(".session__calendar")!.addEventListener("click", () => {
+				download(`ubucon-cm-${year}-${row.dataset.id}.ics`, buildIcs([row]));
+			});
+		}
+		calendarSaved.addEventListener("click", () => {
+			const list = savedFutureRows();
+			if (list.length) download(`ubucon-cm-${year}-saved.ics`, buildIcs(list));
+		});
+		notifySaved.addEventListener("click", async () => {
+			if (!("Notification" in window)) { status.textContent = text.notifyUnsupported; return; }
+			const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+			if (permission !== "granted") { status.textContent = text.notifyDenied; return; }
+			try { localStorage.setItem(notifyKey, "1"); } catch { /* storage unavailable */ }
+			scheduleNotifications();
+			updateReminderButtons();
+		});
+
+		// Past event note
+		const eventEnd = Date.parse(`${tools.dataset.endDate}T23:59:59${utcOffset}`);
+		tools.querySelector<HTMLElement>("#schedule-ended")!.hidden = now() <= eventEnd;
+
+		tools.hidden = false;
+		render();
+		if (localStorage.getItem(notifyKey) === "1") scheduleNotifications();
+	}
+</script>
 
 <style>
 	#schedule-guide {
@@ -292,6 +606,77 @@ const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr 
 	tr.is-pause td {
 		background: rgba(0, 0, 0, 0.04);
 		font-style: italic;
+	}
+
+	.schedule-tools {
+		margin-bottom: 1.5rem;
+	}
+
+	.filter-groups {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 2rem;
+		align-items: center;
+	}
+
+	.filter-group {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.filter-group .p-chip {
+		margin: 0;
+	}
+
+	.filter-label {
+		font-weight: 550;
+	}
+
+	.filter-status {
+		margin: 0.75rem 0 0.5rem;
+		padding-top: 0;
+	}
+
+	.reminder-tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+	}
+
+	.reminder-tools .p-button {
+		margin: 0;
+	}
+
+	.reminder-notes {
+		flex-basis: 100%;
+	}
+
+	.reminder-notes p {
+		padding-top: 0;
+	}
+
+	.session__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.session__actions[hidden],
+	.session__actions [hidden],
+	.reminder-tools[hidden] {
+		display: none;
+	}
+
+	.session__star {
+		color: #c7162b;
+		margin-inline-end: 0.25em;
+	}
+
+	tr.is-saved .session {
+		box-shadow: inset 0.5rem 0 0 #e95420;
 	}
 
 	:global(.is-dark) tr.is-pause th,

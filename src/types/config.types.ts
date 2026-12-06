@@ -9,6 +9,16 @@ export type WebSiteConfig = {
     siteTitle: string;
     siteDescription: string;
     siteUrl: string;
+    event: {
+        year: number;
+        /** ISO dates, local to the venue. */
+        startDate: string;
+        endDate: string;
+        /** UTC offset of the venue, e.g. "+01:00". */
+        utcOffset: string;
+        venue: string;
+        city: string;
+    };
     eventEndedNotice: {
         enabled: boolean;
         reportUrl: string;
