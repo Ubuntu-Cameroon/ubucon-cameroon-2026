@@ -144,4 +144,11 @@ const locale = extractLocaleFromUrl(Astro.url);
             font-size: 0.9375rem;
         }
     }
+
+    /* The banner column is a quarter of the width on large screens. */
+    @media (min-width: 1036px) and (max-width: 1439px) {
+        .p-navigation__logo-title {
+            font-size: 1rem;
+        }
+    }
 </style>

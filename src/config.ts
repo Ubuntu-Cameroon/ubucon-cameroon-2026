@@ -8,7 +8,7 @@ import type { WebSiteConfig } from "./types/config.types.ts";
 
 export const WebsiteConfig = {
     siteTitle: "UbuCon × PyCon Cameroon 2026",
-    siteDescription: "Yaoundé, Cameroon | September 17–19, 2026 | Co-located with PyCon Cameroon",
+    siteDescription: "Yaoundé, Cameroon | September 17–19, 2026 | UbuCon Cameroon and the first PyCon Cameroon, together",
     siteUrl: "https://2026.ubuntu-cm.org",
     // Slim notice at the top of every page. Set enabled to false for the next edition.
     // Dates of this edition, used by the schedule page (saved sessions, reminders).

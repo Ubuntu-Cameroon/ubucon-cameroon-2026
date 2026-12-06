@@ -90,7 +90,7 @@ export default function SponsorLogoAndModal(props: SponsorLogoAndModalProps) {
                     {props.description}
                 </Markdown>
                 <footer className="p-modal__footer">
-                <a href={props.url} target="_blank"><button className="p-button--positive u-no-margin--bottom">{m["visit_website"]()}</button></a>
+                <a href={props.url} target="_blank" rel="noopener noreferrer"><button className="p-button--positive u-no-margin--bottom">{m["visit_website"]()}</button></a>
                 </footer>
             </section>
             </div>
