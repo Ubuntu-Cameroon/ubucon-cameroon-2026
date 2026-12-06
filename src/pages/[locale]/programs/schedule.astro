@@ -1,6 +1,8 @@
 ---
 // Schedule of UbuCon Cameroon 2026 (Day 2 of PyCon Cameroon 2026), laid out like the
 // UbuCon Korea timetable. Data comes from src/data/program.ts, not from Indico.
+// Filters, "My schedule" and reminders are added by the script at the bottom
+// (progressive enhancement: without JavaScript the table still works).
 import { getRelativeLocaleUrlList } from 'astro:i18n';
 import Shell from "../../../layouts/Shell.astro";
 import { WebsiteConfig } from "../../../config";
@@ -42,12 +44,13 @@ const withEnd = (sessions: ProgramSession[]) => sessions.map((s, i) => {
 	return { ...s, end: toTime(end), minutes: end - toMinutes(s.time) };
 });
 
-const langBadge = (lang?: ProgramSession["lang"]) => {
-	if (lang === "en") return { short: "EN", label: m("schedule_lang_en") };
-	if (lang === "fr") return { short: "FR", label: m("schedule_lang_fr") };
-	if (lang === "enfr") return { short: "EN / FR", label: m("schedule_lang_bilingual") };
-	if (lang === "fren") return { short: "FR / EN", label: m("schedule_lang_bilingual") };
-	return undefined;
+// Languages as on cm.pycon.org: "en", "fr", or given in both ("enfr" / "fren").
+type LangGroup = "en" | "fr" | "both";
+const langGroup = (lang?: ProgramSession["lang"]): LangGroup | "" =>
+	lang === "enfr" || lang === "fren" ? "both" : lang ?? "";
+const langShort: Record<LangGroup, string> = { en: "EN", fr: "FR", both: m("schedule_lang_both") };
+const langLong: Record<LangGroup, string> = {
+	en: m("schedule_lang_en"), fr: m("schedule_lang_fr"), both: m("schedule_lang_bilingual"),
 };
 
 const typeChip: Record<ProgramSession["type"], string> = {
@@ -62,26 +65,28 @@ const typeChip: Record<ProgramSession["type"], string> = {
 
 const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr : s.title;
 
-// Values for the filters, save buttons and reminders (see the script below).
+// Filter options: only types and languages that have sessions.
 const event = WebsiteConfig.event;
-const langGroup = (lang?: ProgramSession["lang"]) => lang === "enfr" || lang === "fren" ? "bilingual" : lang ?? "";
 const allSessions = programDays.flatMap((d) => d.sessions.filter((s) => !isPause(s)));
 const typeOrder: ProgramSession["type"][] = ["keynote", "talk", "workshop", "panel", "lightning"];
 const typesPresent = typeOrder.filter((t) => allSessions.some((s) => s.type === t));
-const langsPresent = (["en", "fr", "bilingual"] as const).filter((l) => allSessions.some((s) => langGroup(s.lang) === l));
-const langFilterLabel = { en: "EN", fr: "FR", bilingual: m("schedule_filter_bilingual") };
+const langsPresent = (["en", "fr", "both"] as const).filter((l) => allSessions.some((s) => langGroup(s.lang) === l));
 const sessionId = (dayKey: string, s: ProgramSession) => s.pyconId ?? `${dayKey}-${s.time.replace(":", "")}`;
 const scheduleText = {
-	count: m("schedule_count"), savedCount: m("schedule_saved_count"),
-	save: m("schedule_save"), saved: m("schedule_saved"),
+	count: m("schedule_count"), panelCount: m("schedule_panel_count"),
+	save: m("schedule_save"), saved: m("schedule_saved"), remove: m("schedule_remove"),
+	addCalendar: m("schedule_add_calendar"),
+	toastSaved: m("schedule_toast_saved"), toastRemoved: m("schedule_toast_removed"),
+	toastImported: m("schedule_toast_imported"), sharedTitle: m("schedule_shared_title"),
+	linkCopied: m("schedule_link_copied"),
 	notifyOn: m("schedule_notify_on"), notifyDenied: m("schedule_notify_denied"),
 	notifyUnsupported: m("schedule_notify_unsupported"), notificationTitle: m("schedule_notification_title"),
-	noSavedFuture: m("schedule_no_saved_future"), speakers: m("schedule_speakers"),
+	speakers: m("schedule_speakers"),
 };
 ---
 
 <Shell title={m("schedule_title")} description={m("schedule_description")}>
-<div class="p-section p-strip is-shallow" role="main">
+<div class="p-section p-strip is-shallow schedule-page" role="main">
 	<div class="grid-row">
 		<h1>{m("schedule_title")}</h1>
 		<p>{m("schedule_description")}</p>
@@ -93,7 +98,7 @@ const scheduleText = {
 					<span>{m("schedule_featured")}</span>
 				</span>
 				<span class="guide-item">
-					<span class="lang-badge">EN / FR</span>
+					<span class="lang-badge">{m("schedule_lang_both")}</span>
 					<span>{m("schedule_lang_legend")}</span>
 				</span>
 			</span>
@@ -112,168 +117,212 @@ const scheduleText = {
 					<p class="p-notification__message">{m("schedule_ended_note")}</p>
 				</div>
 			</div>
-			<div class="filter-groups">
-				<div class="filter-group" role="group" aria-labelledby="filter-type-label">
-					<span id="filter-type-label" class="filter-label">{m("schedule_filter_type")}</span>
+			<div class="p-notification--information" id="schedule-shared" hidden>
+				<div class="p-notification__content">
+					<p class="p-notification__message" id="schedule-shared-text"></p>
+					<div class="p-notification__actions">
+						<button type="button" class="p-button--positive is-small u-no-margin--bottom" id="shared-import">{m("schedule_shared_import")}</button>
+						<button type="button" class="p-button--base is-small u-no-margin--bottom" id="shared-dismiss">{m("schedule_shared_dismiss")}</button>
+					</div>
+				</div>
+			</div>
+
+			<div class="p-tabs">
+				<div class="p-tabs__list" role="tablist" aria-label={m("schedule_tools_label")}>
+					<div class="p-tabs__item">
+						<button type="button" class="p-tabs__link" role="tab" id="tab-all" aria-controls="schedule-main" aria-selected="true">{m("schedule_tab_all")}</button>
+					</div>
+					<div class="p-tabs__item">
+						<button type="button" class="p-tabs__link" role="tab" id="tab-mine" aria-controls="schedule-main" aria-selected="false" tabindex="-1">
+							{m("schedule_tab_mine")}&nbsp;(<span class="mine-count">0</span>)</button>
+					</div>
+				</div>
+			</div>
+
+			<div class="filter-row" role="group" aria-labelledby="filter-type-label">
+				<span id="filter-type-label" class="filter-label">{m("schedule_filter_type")}</span>
+				<div class="pills">
+					<button type="button" class="pill" aria-pressed="true" data-filter="type" data-value="">{m("schedule_filter_all")}</button>
 					{typesPresent.map((t) => (
-						<button type="button" class="p-chip" aria-pressed="false" data-filter="type" data-value={t}>
-							<span class="p-chip__value">{m(`schedule_type_${t}` as TranslationKey)}</span>
-						</button>
+						<button type="button" class="pill" aria-pressed="false" data-filter="type" data-value={t}>{m(`schedule_type_${t}` as TranslationKey)}</button>
 					))}
 				</div>
-				<div class="filter-group" role="group" aria-labelledby="filter-lang-label">
-					<span id="filter-lang-label" class="filter-label">{m("schedule_filter_lang")}</span>
+			</div>
+			<div class="filter-row" role="group" aria-labelledby="filter-lang-label">
+				<span id="filter-lang-label" class="filter-label">{m("schedule_filter_lang")}</span>
+				<div class="pills">
+					<button type="button" class="pill" aria-pressed="true" data-filter="lang" data-value="">{m("schedule_filter_all")}</button>
 					{langsPresent.map((l) => (
-						<button type="button" class="p-chip" aria-pressed="false" data-filter="lang" data-value={l}>
-							<span class="p-chip__value">{langFilterLabel[l]}</span>
-						</button>
+						<button type="button" class="pill" aria-pressed="false" data-filter="lang" data-value={l} title={langLong[l]}>{langShort[l]}</button>
 					))}
 				</div>
-				<div class="filter-group">
-					<button type="button" class="p-chip" aria-pressed="false" data-filter="saved" data-value="1">
-						<span class="p-chip__value">★ {m("schedule_filter_saved")}</span>
-					</button>
-					<button type="button" class="p-button--base is-small u-no-margin--bottom" id="filter-clear">{m("schedule_filter_clear")}</button>
-				</div>
 			</div>
-			<p class="filter-status" aria-live="polite">
-				<span id="filter-count"></span> · <span id="saved-count"></span>
+			<p class="filter-status">
+				<span id="filter-count" aria-live="polite"></span>
+				<button type="button" class="p-button--link reset-button" id="filter-reset" hidden>{m("schedule_reset")}</button>
 			</p>
-			<div class="reminder-tools">
-				<button type="button" class="p-button is-small" id="calendar-saved">{m("schedule_calendar_saved")}</button>
-				<button type="button" class="p-button is-small" id="notify-saved">{m("schedule_notify")}</button>
-				<div class="reminder-notes">
-				<p class="p-text--small u-text--muted u-no-margin--bottom" id="reminder-note">{m("schedule_notify_note")}</p>
-				<p class="p-text--small u-no-margin--bottom" id="reminder-status" aria-live="polite"></p>
-				</div>
-			</div>
 		</div>
 	</div>
 
-	{programDays.map((day) => {
-		const sessions = withEnd(day.sessions);
-		const rooms = [...new Set(day.sessions.map((s) => s.room).filter((r): r is string => !!r))];
-		return (
-		<section class="grid-row schedule-day" aria-labelledby={`schedule-${day.key}`}>
-			<div class="schedule-heading">
-				<h2 id={`schedule-${day.key}`} class="p-heading--4 u-no-margin--bottom">
-					{m("schedule_day")} {day.dayNumber} · {dayFormat.format(new Date(`${day.date}T12:00:00+01:00`))}
-				</h2>
-				<a class="p-button--positive u-no-margin--bottom" href={pyconAgendaUrl} target="_blank" rel="noopener">
-					{m("schedule_full_pycon")}
-				</a>
-			</div>
-			<div class="schedule-scroll">
-				<table class="schedule-table u-table-layout--auto">
-					<caption class="u-off-screen">{m("schedule_title")} · {dayFormat.format(new Date(`${day.date}T12:00:00+01:00`))}</caption>
-					<thead>
-						<tr>
-							<th scope="col" class="schedule-time">{m("timetable_time")}</th>
-							{rooms.map((room) => (
-								<th scope="col">{m("schedule_room")} {room}</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						{sessions.map((s) => {
-							const badge = langBadge(s.lang);
-							if (isPause(s)) {
-								return (
-									<tr class="is-pause" data-row="pause">
-										<th scope="row" class="schedule-time">
-											{s.time}{s.end && <><br /><span class="u-text--muted">{s.end}</span></>}
-										</th>
-										<td colspan={Math.max(rooms.length, 1)}>{title(s)}</td>
+	<div class="grid-row">
+		<div class="schedule-layout" id="schedule-layout">
+			<div class="schedule-main" id="schedule-main" role="tabpanel" aria-labelledby="tab-all">
+				<p id="mine-empty" class="mine-empty" hidden>{m("schedule_mine_empty")}</p>
+				{programDays.map((day) => {
+					const sessions = withEnd(day.sessions);
+					const rooms = [...new Set(day.sessions.map((s) => s.room).filter((r): r is string => !!r))];
+					return (
+					<section class="schedule-day" aria-labelledby={`schedule-${day.key}`}>
+						<div class="schedule-heading">
+							<h2 id={`schedule-${day.key}`} class="p-heading--4 u-no-margin--bottom">
+								{m("schedule_day")} {day.dayNumber} · {dayFormat.format(new Date(`${day.date}T12:00:00+01:00`))}
+							</h2>
+							<a class="p-button--positive u-no-margin--bottom" href={pyconAgendaUrl} target="_blank" rel="noopener">
+								{m("schedule_full_pycon")}
+							</a>
+						</div>
+						<div class="schedule-scroll">
+							<table class="schedule-table u-table-layout--auto">
+								<caption class="u-off-screen">{m("schedule_title")} · {dayFormat.format(new Date(`${day.date}T12:00:00+01:00`))}</caption>
+								<thead>
+									<tr>
+										<th scope="col" class="schedule-time">{m("timetable_time")}</th>
+										{rooms.map((room) => (
+											<th scope="col">{m("schedule_room")} {room}</th>
+										))}
 									</tr>
-								);
-							}
-							const sessionRooms = s.room ? rooms.map((r) => r === s.room) : rooms.map(() => true);
-							const before = Math.max(sessionRooms.indexOf(true), 0);
-							const span = sessionRooms.filter(Boolean).length;
-							const after = Math.max(rooms.length - before - span, 0);
-							const id = sessionId(day.key, s);
-							const roomLabel = s.room ? `${m("schedule_room")} ${s.room}, ` : "";
-							return (
-								<tr data-row="session" data-id={id} data-type={s.type} data-lang={langGroup(s.lang)}
-									data-start={`${day.date}T${s.time}:00${event.utcOffset}`}
-									data-end={s.end ? `${day.date}T${s.end}:00${event.utcOffset}` : undefined}
-									data-title={s.title} data-speaker={s.speaker}
-									data-url={s.pyconId ? `${pyconSessionBaseUrl}${s.pyconId}` : pyconAgendaUrl}
-									data-location={`${event.venue}, ${roomLabel}${event.city}`}>
-									<th scope="row" class="schedule-time">
-										{s.time}{s.end && <><br /><span class="u-text--muted">{s.end}</span></>}
-									</th>
-									{Array.from({ length: before }).map(() => <td></td>)}
-									<td colspan={Math.max(span, 1)} class="session">
-										<div class="session__meta">
-											<span class={typeChip[s.type]}>
-												<span class="p-chip__value">
-													{m(`schedule_type_${s.type}` as TranslationKey)}{s.minutes ? ` · ${s.minutes} ${m("schedule_min")}` : ""}
-												</span>
-											</span>
-											{s.type === "keynote" && s.speaker && (
-												<span class="featured" title={m("schedule_featured")}>●<span class="u-off-screen">{m("schedule_featured")}</span></span>
-											)}
-											{badge && <span class="lang-badge" title={badge.label}>{badge.short}<span class="u-off-screen"> ({badge.label})</span></span>}
-										</div>
-										<h3 class="p-heading--5 session__title">
-											{s.pyconId ? (
-												<a href={`${pyconSessionBaseUrl}${s.pyconId}`} target="_blank" rel="noopener">{s.title}</a>
-											) : s.title}
-										</h3>
-										<ul class="session__info u-text--muted">
-											{s.speaker && (
-												<li>
-													<i class="p-icon--user" aria-hidden="true"></i>
-													<span><span class="u-off-screen">{m("schedule_speakers")}: </span>{s.speaker}</span>
-												</li>
-											)}
-											{s.category && (
-												<li>
-													<i class="p-icon--topic" aria-hidden="true"></i>
-													<span><span class="u-off-screen">{m("schedule_category")}: </span>{s.category}</span>
-												</li>
-											)}
-										</ul>
-										{(s.video || s.slides) && (
-											<p class="p-text--small u-no-margin--bottom">
-												{s.video && <a href={s.video} target="_blank" rel="noopener">{m("schedule_video")} ›</a>}
-												{s.video && s.slides && " · "}
-												{s.slides && <a href={s.slides} target="_blank" rel="noopener">{m("schedule_slides")} ›</a>}
-											</p>
-										)}
-										<div class="session__actions" hidden>
-											<button type="button" class="p-button--base is-small u-no-margin--bottom session__save" aria-pressed="false">
-												<span class="session__star" aria-hidden="true">☆</span>
-												<span class="session__save-label">{m("schedule_save")}</span>
-											</button>
-											<button type="button" class="p-button--base is-small u-no-margin--bottom session__calendar">
-												{m("schedule_add_calendar")}
-											</button>
-										</div>
-									</td>
-									{Array.from({ length: after }).map(() => <td></td>)}
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
+								</thead>
+								<tbody>
+									{sessions.map((s) => {
+										if (isPause(s)) {
+											return (
+												<tr class="is-pause" data-row="pause">
+													<th scope="row" class="schedule-time">
+														{s.time}{s.end && <><br /><span class="u-text--muted">{s.end}</span></>}
+													</th>
+													<td colspan={Math.max(rooms.length, 1)}>{title(s)}</td>
+												</tr>
+											);
+										}
+										const sessionRooms = s.room ? rooms.map((r) => r === s.room) : rooms.map(() => true);
+										const before = Math.max(sessionRooms.indexOf(true), 0);
+										const span = sessionRooms.filter(Boolean).length;
+										const after = Math.max(rooms.length - before - span, 0);
+										const id = sessionId(day.key, s);
+										const group = langGroup(s.lang);
+										const roomLabel = s.room ? `${m("schedule_room")} ${s.room}` : "";
+										return (
+											<tr data-row="session" data-id={id} data-type={s.type} data-lang={group}
+												data-lang-label={group ? langShort[group] : undefined}
+												data-start={`${day.date}T${s.time}:00${event.utcOffset}`}
+												data-end={s.end ? `${day.date}T${s.end}:00${event.utcOffset}` : undefined}
+												data-time={s.time} data-end-time={s.end}
+												data-title={s.title} data-speaker={s.speaker} data-room={roomLabel || undefined}
+												data-url={s.pyconId ? `${pyconSessionBaseUrl}${s.pyconId}` : pyconAgendaUrl}
+												data-location={[event.venue, roomLabel, event.city].filter(Boolean).join(", ")}>
+												<th scope="row" class="schedule-time">
+													{s.time}{s.end && <><br /><span class="u-text--muted">{s.end}</span></>}
+												</th>
+												{Array.from({ length: before }).map(() => <td></td>)}
+												<td colspan={Math.max(span, 1)} class="session">
+													<div class="session__meta">
+														<span class={typeChip[s.type]}>
+															<span class="p-chip__value">
+																{m(`schedule_type_${s.type}` as TranslationKey)}{s.minutes ? ` · ${s.minutes} ${m("schedule_min")}` : ""}
+															</span>
+														</span>
+														{s.type === "keynote" && s.speaker && (
+															<span class="featured" title={m("schedule_featured")}>●<span class="u-off-screen">{m("schedule_featured")}</span></span>
+														)}
+														{group && <span class="lang-badge" title={langLong[group]}>{langShort[group]}<span class="u-off-screen"> ({langLong[group]})</span></span>}
+													</div>
+													<h3 class="p-heading--5 session__title">
+														{s.pyconId ? (
+															<a href={`${pyconSessionBaseUrl}${s.pyconId}`} target="_blank" rel="noopener">{s.title}</a>
+														) : s.title}
+													</h3>
+													<ul class="session__info u-text--muted">
+														{s.speaker && (
+															<li>
+																<i class="p-icon--user" aria-hidden="true"></i>
+																<span><span class="u-off-screen">{m("schedule_speakers")}: </span>{s.speaker}</span>
+															</li>
+														)}
+														{s.category && (
+															<li>
+																<i class="p-icon--topic" aria-hidden="true"></i>
+																<span><span class="u-off-screen">{m("schedule_category")}: </span>{s.category}</span>
+															</li>
+														)}
+													</ul>
+													{(s.video || s.slides) && (
+														<p class="p-text--small u-no-margin--bottom">
+															{s.video && <a href={s.video} target="_blank" rel="noopener">{m("schedule_video")} ›</a>}
+															{s.video && s.slides && " · "}
+															{s.slides && <a href={s.slides} target="_blank" rel="noopener">{m("schedule_slides")} ›</a>}
+														</p>
+													)}
+													<div class="session__actions" hidden>
+														<button type="button" class="p-button--base is-small u-no-margin--bottom session__save" aria-pressed="false">
+															<span class="session__star" aria-hidden="true">☆</span>
+															<span class="session__save-label">{m("schedule_save")}</span>
+														</button>
+														<button type="button" class="p-button--base is-small u-no-margin--bottom session__calendar">
+															{m("schedule_add_calendar")}
+														</button>
+													</div>
+												</td>
+												{Array.from({ length: after }).map(() => <td></td>)}
+											</tr>
+										);
+									})}
+								</tbody>
+							</table>
+						</div>
+					</section>
+					);
+				})}
 			</div>
-		</section>
-		);
-	})}
+
+			<aside class="my-schedule is-collapsed" id="my-schedule" aria-labelledby="my-schedule-title" hidden>
+				<button type="button" class="my-schedule__toggle" id="my-schedule-toggle" aria-expanded="false" aria-controls="my-schedule-body" title={m("schedule_panel_toggle")}>
+					<span>{m("schedule_tab_mine")} · <span class="panel-count"></span></span>
+					<span class="my-schedule__chevron" aria-hidden="true">▲</span>
+				</button>
+				<h2 class="p-heading--5 my-schedule__title" id="my-schedule-title">
+					{m("schedule_tab_mine")} <span class="u-text--muted">· <span class="panel-count"></span></span>
+				</h2>
+				<div class="my-schedule__body" id="my-schedule-body">
+					<ol class="my-schedule__list" id="my-schedule-list"></ol>
+					<div class="my-schedule__actions">
+						<button type="button" class="p-button is-small" id="calendar-saved">{m("schedule_add_all_calendar")}</button>
+						<button type="button" class="p-button is-small" id="copy-link">{m("schedule_copy_link")}</button>
+						<div class="share-fallback" id="share-fallback" hidden>
+							<label for="share-link" class="p-text--small">{m("schedule_link_copy_failed")}</label>
+							<input type="text" id="share-link" readonly />
+						</div>
+						<button type="button" class="p-button is-small" id="notify-saved">{m("schedule_notify")}</button>
+						<p class="p-text--small u-text--muted u-no-margin--bottom" id="reminder-note">{m("schedule_notify_note")}</p>
+						<p class="p-text--small u-no-margin--bottom" id="reminder-status" aria-live="polite"></p>
+					</div>
+				</div>
+			</aside>
+		</div>
+	</div>
+	<div class="schedule-toast" id="schedule-toast" role="status" aria-live="polite"></div>
 </div>
 </Shell>
 
 <script>
-	// Filters, saved sessions and reminders for the schedule. Progressive enhancement:
-	// without JavaScript the tools stay hidden and the table still works.
+	// Filters, "My schedule" and reminders for the schedule page.
 	type Text = Record<string, string>;
+	type Filters = { type: string, lang: string, view: "all" | "mine" };
 
 	const tools = document.getElementById("schedule-tools");
 	if (tools) initSchedule(tools);
 
 	function initSchedule(tools: HTMLElement) {
+		const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 		const text: Text = JSON.parse(tools.dataset.text ?? "{}");
 		const year = tools.dataset.year ?? "";
 		const utcOffset = tools.dataset.utcOffset ?? "+00:00";
@@ -291,32 +340,55 @@ const scheduleText = {
 
 		const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-row="session"]')];
 		const pauses = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-row="pause"]')];
-		const chips = [...tools.querySelectorAll<HTMLButtonElement>("button[data-filter]")];
+		const rowById = new Map(rows.map((r) => [r.dataset.id ?? "", r]));
+		const pills = [...tools.querySelectorAll<HTMLButtonElement>("button[data-filter]")];
+		const tabs = [$<HTMLButtonElement>("#tab-all"), $<HTMLButtonElement>("#tab-mine")];
 		const start = (row: HTMLElement) => Date.parse(row.dataset.start ?? "");
 		const isFuture = (row: HTMLElement) => start(row) > now();
+		const fill = (template: string, values: Record<string, number | string>) =>
+			Object.entries(values).reduce((s, [k, v]) => s.replace(`%${k}%`, String(v)), template);
+
+		// Toast messages for save, remove, import and copy
+		const toast = $("#schedule-toast");
+		let toastTimer = 0;
+		const say = (message: string) => {
+			toast.textContent = message;
+			toast.classList.add("is-visible");
+			clearTimeout(toastTimer);
+			toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2500);
+		};
 
 		// Saved sessions
-		const readSaved = (): Set<string> => {
-			try { return new Set(JSON.parse(localStorage.getItem(savedKey) ?? "[]")); } catch { return new Set(); }
+		const readSaved = (): string[] => {
+			try {
+				const ids = JSON.parse(localStorage.getItem(savedKey) ?? "[]");
+				return Array.isArray(ids) ? ids.filter((id) => rowById.has(id)) : [];
+			} catch { return []; }
 		};
-		let saved = readSaved();
+		let saved = new Set(readSaved());
 		const writeSaved = () => {
 			try { localStorage.setItem(savedKey, JSON.stringify([...saved])); } catch { /* storage unavailable */ }
 		};
+		// In time order, as the rows are
+		const savedRows = () => rows.filter((r) => saved.has(r.dataset.id ?? ""));
+		const savedFutureRows = () => savedRows().filter(isFuture);
 
 		// Filters, restored from and written to the URL
-		const filters = {
-			type: new Set((params.get("type") ?? "").split(",").filter(Boolean)),
-			lang: new Set((params.get("lang") ?? "").split(",").filter(Boolean)),
-			saved: params.get("saved") === "1",
+		const filters: Filters = {
+			type: params.get("type") ?? "",
+			lang: params.get("lang") ?? "",
+			view: params.get("view") === "mine" || params.get("saved") === "1" ? "mine" : "all",
 		};
+		if (!pills.some((p) => p.dataset.filter === "type" && p.dataset.value === filters.type)) filters.type = "";
+		if (!pills.some((p) => p.dataset.filter === "lang" && p.dataset.value === filters.lang)) filters.lang = "";
 
 		const writeUrl = () => {
 			const url = new URL(location.href);
-			for (const key of ["type", "lang", "saved"]) url.searchParams.delete(key);
-			if (filters.type.size) url.searchParams.set("type", [...filters.type].join(","));
-			if (filters.lang.size) url.searchParams.set("lang", [...filters.lang].join(","));
-			if (filters.saved) url.searchParams.set("saved", "1");
+			for (const key of ["type", "lang", "view"]) url.searchParams.delete(key);
+			if (url.searchParams.get("saved") === "1") url.searchParams.delete("saved");
+			if (filters.type) url.searchParams.set("type", filters.type);
+			if (filters.lang) url.searchParams.set("lang", filters.lang);
+			if (filters.view === "mine") url.searchParams.set("view", "mine");
 			history.replaceState(null, "", url);
 		};
 
@@ -324,53 +396,70 @@ const scheduleText = {
 			let shown = 0;
 			for (const row of rows) {
 				const id = row.dataset.id ?? "";
-				const visible = (!filters.type.size || filters.type.has(row.dataset.type ?? ""))
-					&& (!filters.lang.size || filters.lang.has(row.dataset.lang ?? ""))
-					&& (!filters.saved || saved.has(id));
+				const isSaved = saved.has(id);
+				const visible = (!filters.type || row.dataset.type === filters.type)
+					&& (!filters.lang || row.dataset.lang === filters.lang)
+					&& (filters.view === "all" || isSaved);
 				row.hidden = !visible;
 				if (visible) shown++;
 
-				const isSaved = saved.has(id);
-				const save = row.querySelector<HTMLButtonElement>(".session__save");
-				if (save) {
-					save.setAttribute("aria-pressed", String(isSaved));
-					save.querySelector(".session__star")!.textContent = isSaved ? "★" : "☆";
-					save.querySelector(".session__save-label")!.textContent = isSaved ? text.saved : text.save;
-				}
+				const save = row.querySelector<HTMLButtonElement>(".session__save")!;
+				save.setAttribute("aria-pressed", String(isSaved));
+				save.querySelector(".session__star")!.textContent = isSaved ? "★" : "☆";
+				save.querySelector(".session__save-label")!.textContent = isSaved ? text.saved : text.save;
 				row.classList.toggle("is-saved", isSaved);
+				row.querySelector<HTMLElement>(".session__calendar")!.hidden = !isFuture(row);
 			}
-			for (const row of pauses) row.hidden = filters.saved;
-			for (const chip of chips) {
-				const f = chip.dataset.filter as "type" | "lang" | "saved";
-				const on = f === "saved" ? filters.saved : filters[f].has(chip.dataset.value ?? "");
-				chip.setAttribute("aria-pressed", String(on));
+			for (const row of pauses) row.hidden = filters.view === "mine";
+			for (const pill of pills) {
+				const f = pill.dataset.filter as "type" | "lang";
+				pill.setAttribute("aria-pressed", String(filters[f] === (pill.dataset.value ?? "")));
 			}
-			tools.querySelector("#filter-count")!.textContent = text.count
-				.replace("%shown%", String(shown)).replace("%total%", String(rows.length));
-			tools.querySelector("#saved-count")!.textContent = text.savedCount.replace("%n%", String(saved.size));
-			updateReminderButtons();
+			for (const tab of tabs) {
+				const on = (tab.id === "tab-mine") === (filters.view === "mine");
+				tab.setAttribute("aria-selected", String(on));
+				tab.tabIndex = on ? 0 : -1;
+			}
+			$("#schedule-main").setAttribute("aria-labelledby", filters.view === "mine" ? "tab-mine" : "tab-all");
+			$("#mine-empty").hidden = !(filters.view === "mine" && saved.size === 0);
+			$("#filter-count").textContent = fill(text.count, { shown, total: rows.length });
+			$("#filter-reset").hidden = !filters.type && !filters.lang;
+			document.querySelectorAll(".mine-count").forEach((el) => el.textContent = String(saved.size));
+			renderPanel();
 		};
 
-		for (const chip of chips) {
-			chip.addEventListener("click", () => {
-				const f = chip.dataset.filter as "type" | "lang" | "saved";
-				const value = chip.dataset.value ?? "";
-				if (f === "saved") filters.saved = !filters.saved;
-				else if (filters[f].has(value)) filters[f].delete(value);
-				else filters[f].add(value);
+		for (const pill of pills) {
+			pill.addEventListener("click", () => {
+				filters[pill.dataset.filter as "type" | "lang"] = pill.dataset.value ?? "";
 				writeUrl();
 				render();
 			});
 		}
-		tools.querySelector("#filter-clear")!.addEventListener("click", () => {
-			filters.type.clear(); filters.lang.clear(); filters.saved = false;
+		$("#filter-reset").addEventListener("click", () => {
+			filters.type = "";
+			filters.lang = "";
 			writeUrl();
 			render();
+		});
+		const selectTab = (tab: HTMLButtonElement) => {
+			filters.view = tab.id === "tab-mine" ? "mine" : "all";
+			writeUrl();
+			render();
+		};
+		tabs.forEach((tab, index) => {
+			tab.addEventListener("click", () => selectTab(tab));
+			tab.addEventListener("keydown", (e) => {
+				if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+				e.preventDefault();
+				const next = tabs[(index + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+				next.focus();
+				selectTab(next);
+			});
 		});
 
 		// Calendar files (.ics), with a display alarm 15 minutes before each session
 		const icsDate = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-		const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+		const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 		// Lines longer than 75 octets are folded (RFC 5545), without splitting a character.
 		const encoder = new TextEncoder();
 		const fold = (line: string) => {
@@ -424,17 +513,17 @@ const scheduleText = {
 			a.remove();
 			setTimeout(() => URL.revokeObjectURL(url), 1000);
 		};
-		const savedFutureRows = () => rows.filter((r) => saved.has(r.dataset.id ?? "") && isFuture(r));
 
 		// Browser notifications, only while the page is open
-		const status = tools.querySelector<HTMLElement>("#reminder-status")!;
-		const calendarSaved = tools.querySelector<HTMLButtonElement>("#calendar-saved")!;
-		const notifySaved = tools.querySelector<HTMLButtonElement>("#notify-saved")!;
+		const status = $("#reminder-status");
 		let timers: number[] = [];
+		const notifyEnabled = () => {
+			try { return localStorage.getItem(notifyKey) === "1"; } catch { return false; }
+		};
 		const scheduleNotifications = () => {
 			timers.forEach((t) => clearTimeout(t));
 			timers = [];
-			if (!("Notification" in window) || Notification.permission !== "granted") return;
+			if (!notifyEnabled() || !("Notification" in window) || Notification.permission !== "granted") return;
 			for (const row of savedFutureRows()) {
 				const delay = start(row) - 10 * 60 * 1000 - now();
 				if (delay > 2 ** 31 - 1) continue; // too far ahead for setTimeout; scheduled on a later visit
@@ -447,56 +536,153 @@ const scheduleText = {
 			}
 		};
 
-		function updateReminderButtons() {
-			const anyFuture = rows.some(isFuture);
+		// Save or remove a session (only the star button and the panel's remove button do this)
+		const toggleSaved = (id: string) => {
+			saved = new Set(readSaved());
+			const wasSaved = saved.has(id);
+			if (wasSaved) saved.delete(id); else saved.add(id);
+			writeSaved();
+			render();
+			scheduleNotifications();
+			say(wasSaved ? text.toastRemoved : text.toastSaved);
+		};
+
+		// "My schedule" panel: a side panel on wide screens, a bar at the bottom on phones
+		const panel = $("#my-schedule");
+		const toggle = $<HTMLButtonElement>("#my-schedule-toggle");
+		const list = $("#my-schedule-list");
+		toggle.addEventListener("click", () => {
+			const collapsed = panel.classList.toggle("is-collapsed");
+			toggle.setAttribute("aria-expanded", String(!collapsed));
+			document.body.classList.toggle("schedule-panel-open", !collapsed);
+		});
+		function renderPanel() {
+			const items = savedRows();
+			panel.hidden = items.length === 0;
+			$("#schedule-layout").classList.toggle("has-panel", items.length > 0);
+			document.body.classList.toggle("has-schedule-panel", items.length > 0);
+			document.querySelectorAll(".panel-count").forEach((el) => el.textContent = fill(text.panelCount, { n: items.length }));
+			list.replaceChildren(...items.map((row) => {
+				const d = row.dataset;
+				const li = document.createElement("li");
+				li.className = "my-schedule__item";
+				li.dataset.id = d.id;
+				const time = document.createElement("p");
+				time.className = "p-text--small u-no-margin--bottom my-schedule__time";
+				time.textContent = [`${d.time}${d.endTime ? `–${d.endTime}` : ""}`, d.room, d.langLabel].filter(Boolean).join(" · ");
+				const link = document.createElement("a");
+				link.href = d.url ?? "#";
+				link.target = "_blank";
+				link.rel = "noopener";
+				link.textContent = d.title ?? "";
+				const titleEl = document.createElement("p");
+				titleEl.className = "u-no-margin--bottom my-schedule__item-title";
+				titleEl.append(link);
+				const actions = document.createElement("div");
+				actions.className = "my-schedule__item-actions";
+				const remove = document.createElement("button");
+				remove.type = "button";
+				remove.className = "p-button--base is-small u-no-margin--bottom my-schedule__remove";
+				remove.textContent = `✕ ${text.remove}`;
+				remove.setAttribute("aria-label", `${text.remove}: ${d.title}`);
+				remove.addEventListener("click", () => toggleSaved(d.id ?? ""));
+				actions.append(remove);
+				if (isFuture(row)) {
+					const cal = document.createElement("button");
+					cal.type = "button";
+					cal.className = "p-button--base is-small u-no-margin--bottom my-schedule__calendar";
+					cal.textContent = text.addCalendar;
+					cal.setAttribute("aria-label", `${text.addCalendar}: ${d.title}`);
+					cal.addEventListener("click", () => download(`ubucon-cm-${year}-${d.id}.ics`, buildIcs([row])));
+					actions.append(cal);
+				}
+				li.append(time, titleEl, actions);
+				return li;
+			}));
+
 			const future = savedFutureRows().length > 0;
-			for (const row of rows) {
-				row.querySelector<HTMLElement>(".session__calendar")!.hidden = !isFuture(row);
-			}
-			calendarSaved.disabled = !future;
-			notifySaved.disabled = !future;
-			tools.querySelector<HTMLElement>(".reminder-tools")!.hidden = !anyFuture;
-			const notifyOn = localStorage.getItem(notifyKey) === "1" && "Notification" in window && Notification.permission === "granted";
+			$("#calendar-saved").hidden = !future;
+			$("#notify-saved").hidden = !future;
+			$("#reminder-note").hidden = !future;
+			const notifyOn = future && notifyEnabled() && "Notification" in window && Notification.permission === "granted";
 			if (notifyOn) status.textContent = text.notifyOn;
-			else if (anyFuture && !future) status.textContent = text.noSavedFuture;
-			else status.textContent = "";
+			else if (!future) status.textContent = "";
 		}
 
 		for (const row of rows) {
 			const actions = row.querySelector<HTMLElement>(".session__actions")!;
 			actions.hidden = false;
-			actions.querySelector(".session__save")!.addEventListener("click", () => {
-				saved = readSaved();
-				const id = row.dataset.id ?? "";
-				if (saved.has(id)) saved.delete(id); else saved.add(id);
-				writeSaved();
-				render();
-				scheduleNotifications();
-			});
+			actions.querySelector(".session__save")!.addEventListener("click", () => toggleSaved(row.dataset.id ?? ""));
 			actions.querySelector(".session__calendar")!.addEventListener("click", () => {
 				download(`ubucon-cm-${year}-${row.dataset.id}.ics`, buildIcs([row]));
 			});
 		}
-		calendarSaved.addEventListener("click", () => {
-			const list = savedFutureRows();
-			if (list.length) download(`ubucon-cm-${year}-saved.ics`, buildIcs(list));
+		$("#calendar-saved").addEventListener("click", () => {
+			const items = savedFutureRows();
+			if (items.length) download(`ubucon-cm-${year}-my-schedule.ics`, buildIcs(items));
 		});
-		notifySaved.addEventListener("click", async () => {
+		$("#notify-saved").addEventListener("click", async () => {
 			if (!("Notification" in window)) { status.textContent = text.notifyUnsupported; return; }
 			const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
 			if (permission !== "granted") { status.textContent = text.notifyDenied; return; }
 			try { localStorage.setItem(notifyKey, "1"); } catch { /* storage unavailable */ }
 			scheduleNotifications();
-			updateReminderButtons();
+			renderPanel();
 		});
+
+		// Share link: ?saved=id1,id2 lets someone import this selection
+		$("#copy-link").addEventListener("click", async () => {
+			const url = new URL(location.pathname, location.origin);
+			url.searchParams.set("saved", savedRows().map((r) => r.dataset.id).join(","));
+			const link = url.toString();
+			const fallback = $("#share-fallback");
+			const input = $<HTMLInputElement>("#share-link");
+			input.value = link;
+			try {
+				await navigator.clipboard.writeText(link);
+				fallback.hidden = true;
+				say(text.linkCopied);
+			} catch {
+				fallback.hidden = false;
+				input.focus();
+				input.select();
+			}
+		});
+		const sharedParam = params.get("saved");
+		const sharedIds = sharedParam && sharedParam !== "1"
+			? [...new Set(sharedParam.split(","))].filter((id) => rowById.has(id))
+			: [];
+		const clearSharedParam = () => {
+			const url = new URL(location.href);
+			url.searchParams.delete("saved");
+			history.replaceState(null, "", url);
+			$("#schedule-shared").hidden = true;
+		};
+		if (sharedIds.some((id) => !saved.has(id))) {
+			$("#schedule-shared-text").textContent = fill(text.sharedTitle, { n: sharedIds.length });
+			$("#schedule-shared").hidden = false;
+			$("#shared-import").addEventListener("click", () => {
+				saved = new Set(readSaved());
+				const added = sharedIds.filter((id) => !saved.has(id));
+				added.forEach((id) => saved.add(id));
+				writeSaved();
+				clearSharedParam();
+				render();
+				scheduleNotifications();
+				say(fill(text.toastImported, { n: added.length }));
+			});
+			$("#shared-dismiss").addEventListener("click", clearSharedParam);
+		} else if (sharedParam && sharedParam !== "1") {
+			clearSharedParam();
+		}
 
 		// Past event note
 		const eventEnd = Date.parse(`${tools.dataset.endDate}T23:59:59${utcOffset}`);
-		tools.querySelector<HTMLElement>("#schedule-ended")!.hidden = now() <= eventEnd;
+		$("#schedule-ended").hidden = now() <= eventEnd;
 
 		tools.hidden = false;
 		render();
-		if (localStorage.getItem(notifyKey) === "1") scheduleNotifications();
+		scheduleNotifications();
 	}
 </script>
 
@@ -535,6 +721,85 @@ const scheduleText = {
 		white-space: nowrap;
 	}
 
+	/* Filters */
+	.schedule-tools {
+		margin-bottom: 0.5rem;
+	}
+
+	.schedule-tools .p-tabs {
+		margin-bottom: 1rem;
+	}
+
+	.filter-row {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.5rem;
+		min-width: 0;
+	}
+
+	.filter-label {
+		font-weight: 550;
+		flex: 0 0 5.5rem;
+	}
+
+	.pills {
+		display: inline-flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		border: 1px solid #757575;
+		border-radius: 1.5rem;
+		padding: 0.125rem;
+		gap: 0.125rem;
+		max-width: 100%;
+	}
+
+	.pill {
+		margin: 0;
+		padding: 0.25rem 0.875rem;
+		border: 0;
+		border-radius: 1.25rem;
+		background: transparent;
+		color: inherit;
+		font-size: 0.875rem;
+		line-height: 1.5rem;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.pill:hover {
+		background: rgba(127, 127, 127, 0.15);
+	}
+
+	.pill[aria-pressed="true"] {
+		background: #333;
+		color: #fff;
+	}
+
+	:global(body.is-dark) .pill[aria-pressed="true"] {
+		background: #fff;
+		color: #111;
+	}
+
+	.filter-status {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 1rem;
+		margin: 0.5rem 0 0;
+		padding-top: 0;
+	}
+
+	.reset-button {
+		margin: 0;
+		padding: 0;
+	}
+
+	.reset-button[hidden] {
+		display: none;
+	}
+
+	/* Table */
 	.schedule-heading {
 		display: flex;
 		flex-wrap: wrap;
@@ -602,62 +867,6 @@ const scheduleText = {
 		flex-shrink: 0;
 	}
 
-	tr.is-pause th,
-	tr.is-pause td {
-		background: rgba(0, 0, 0, 0.04);
-		font-style: italic;
-	}
-
-	.schedule-tools {
-		margin-bottom: 1.5rem;
-	}
-
-	.filter-groups {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 2rem;
-		align-items: center;
-	}
-
-	.filter-group {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.filter-group .p-chip {
-		margin: 0;
-	}
-
-	.filter-label {
-		font-weight: 550;
-	}
-
-	.filter-status {
-		margin: 0.75rem 0 0.5rem;
-		padding-top: 0;
-	}
-
-	.reminder-tools {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 1rem;
-	}
-
-	.reminder-tools .p-button {
-		margin: 0;
-	}
-
-	.reminder-notes {
-		flex-basis: 100%;
-	}
-
-	.reminder-notes p {
-		padding-top: 0;
-	}
-
 	.session__actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -666,7 +875,7 @@ const scheduleText = {
 
 	.session__actions[hidden],
 	.session__actions [hidden],
-	.reminder-tools[hidden] {
+	.my-schedule__actions [hidden] {
 		display: none;
 	}
 
@@ -679,8 +888,195 @@ const scheduleText = {
 		box-shadow: inset 0.5rem 0 0 #e95420;
 	}
 
-	:global(.is-dark) tr.is-pause th,
-	:global(.is-dark) tr.is-pause td {
+	tr.is-pause th,
+	tr.is-pause td {
+		background: rgba(0, 0, 0, 0.04);
+		font-style: italic;
+	}
+
+	:global(body.is-dark) tr.is-pause th,
+	:global(body.is-dark) tr.is-pause td {
 		background: rgba(255, 255, 255, 0.06);
+	}
+
+	.mine-empty {
+		padding: 1rem;
+		border: 1px dashed #757575;
+	}
+
+	/* My schedule panel */
+	.my-schedule {
+		background: #fff;
+	}
+
+	:global(body.is-dark) .my-schedule {
+		background: #262626;
+	}
+
+	.my-schedule[hidden] {
+		display: none;
+	}
+
+	.my-schedule__list {
+		list-style: none;
+		margin: 0 0 1rem;
+		padding: 0;
+	}
+
+	.my-schedule__list :global(.my-schedule__item) {
+		margin: 0;
+		padding: 0.5rem 0;
+		border-bottom: 1px solid rgba(127, 127, 127, 0.3);
+	}
+
+	.my-schedule__list :global(.my-schedule__item-title) {
+		padding-top: 0;
+		font-weight: 550;
+	}
+
+	.my-schedule__list :global(.my-schedule__time) {
+		padding-top: 0;
+	}
+
+	.my-schedule__list :global(.my-schedule__item-actions) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		margin-top: 0.25rem;
+	}
+
+	.my-schedule__actions {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.5rem;
+	}
+
+	.my-schedule__actions .p-button {
+		margin: 0;
+	}
+
+	.my-schedule__actions p {
+		padding-top: 0;
+	}
+
+	.share-fallback {
+		width: 100%;
+	}
+
+	.share-fallback input {
+		margin-bottom: 0;
+	}
+
+	.my-schedule__toggle {
+		display: none;
+	}
+
+	@media (min-width: 1036px) {
+		.schedule-layout.has-panel {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 20rem;
+			gap: 2rem;
+			align-items: start;
+		}
+
+		.my-schedule {
+			position: sticky;
+			top: 1rem;
+			max-height: calc(100vh - 2rem);
+			overflow-y: auto;
+			padding: 1rem;
+			border: 1px solid rgba(127, 127, 127, 0.4);
+		}
+
+		.my-schedule__title {
+			padding-top: 0;
+		}
+	}
+
+	@media (max-width: 1035px) {
+		:global(body.has-schedule-panel) {
+			padding-bottom: 3.5rem;
+		}
+
+		.my-schedule {
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 20;
+			max-height: 75vh;
+			display: flex;
+			flex-direction: column;
+			border-top: 2px solid #e95420;
+			box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
+		}
+
+		.my-schedule__title {
+			display: none;
+		}
+
+		.my-schedule__toggle {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			width: 100%;
+			margin: 0;
+			padding: 0.75rem 1.5rem;
+			border: 0;
+			background: transparent;
+			color: inherit;
+			font-weight: 550;
+			text-align: start;
+		}
+
+		.my-schedule__body {
+			overflow-y: auto;
+			padding: 0 1.5rem 1rem;
+		}
+
+		.my-schedule.is-collapsed .my-schedule__body {
+			display: none;
+		}
+
+		:global(body.has-schedule-panel .ubucon-floating-ui) {
+			transform: translateY(-3.5rem);
+		}
+
+		:global(body.schedule-panel-open .ubucon-floating-ui) {
+			display: none;
+		}
+
+		.my-schedule:not(.is-collapsed) .my-schedule__chevron {
+			transform: rotate(180deg);
+		}
+
+		.filter-row {
+			flex-wrap: wrap;
+		}
+
+		.filter-label {
+			flex-basis: 100%;
+		}
+	}
+
+	/* Toast */
+	.schedule-toast {
+		position: fixed;
+		left: 50%;
+		bottom: 5rem;
+		z-index: 30;
+		transform: translateX(-50%);
+		padding: 0.5rem 1rem;
+		border-radius: 0.25rem;
+		background: #111;
+		color: #fff;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.2s;
+	}
+
+	.schedule-toast.is-visible {
+		opacity: 1;
 	}
 </style>
