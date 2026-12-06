@@ -1,0 +1,37 @@
+---
+import { WebsiteConfig } from "../config";
+
+// The 2026 call for proposals ran through PyCon Cameroon.
+const redirect_url = "https://cm.pycon.org";
+---
+
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+
+        <meta property="og:title" content={`Call for Proposals | ${WebsiteConfig.siteTitle}`} >
+        <meta property="og:site_name" content={WebsiteConfig.siteTitle}>
+        <meta property="og:url" content="">
+        <meta property="og:description" content="Submit your proposal for UbuCon Cameroon 2026." >
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="https://2026.ubuntu-cm.org/cfp.png" >
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:site" content={`@${WebsiteConfig.socialMedia.twitter}`} >
+        <meta name="twitter:title" content={`Call for Proposals | ${WebsiteConfig.siteTitle}`} >
+        <meta name="twitter:description" content="Submit your proposal for UbuCon Cameroon 2026.">
+        <meta name="twitter:image" content="https://2026.ubuntu-cm.org/cfp.png" >
+        <meta http-equiv="refresh" content={`0;url=${redirect_url}`}>
+        <title>Call for Proposals | {WebsiteConfig.siteTitle}</title>
+    </head>
+
+    <body>
+        <p>
+            If the page does not redirect automatically,
+            <a href={redirect_url}>click here to continue to the proposal submission page.</a>
+        </p>
+
+        <script is:inline define:vars={{ redirect_url }}>
+            window.location.href = redirect_url;
+        </script>
+    </body>
+</html>

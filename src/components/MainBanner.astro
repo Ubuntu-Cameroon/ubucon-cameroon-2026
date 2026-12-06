@@ -1,0 +1,49 @@
+---
+import { Image } from "astro:assets";
+import { WebsiteConfig } from "../config";
+import { useTranslations } from "../i18n/utils.ts";
+import { extractLocaleFromUrl } from "../paraglide/runtime";
+import mainVenue from "@assets/main.jpg";
+
+const locale = extractLocaleFromUrl(Astro.url);
+const m = useTranslations(locale);
+---
+<div class="p-section--hero" role="main">
+  <div class="row--50-50-on-large">
+    <div class="col">
+      <Image src={WebsiteConfig.mainBanner.logo} decoding="async" loading="eager" alt="" width={50} />
+      <h1 class="u-no-margin--bottom">
+        {WebsiteConfig.siteTitle}
+      </h1>
+      <p class="u-no-margin--bottom">
+        <span class="p-text--small u-text--muted">{m("mainBanner_cohost")}</span>
+      </p>
+    </div>
+    <div class="col">
+      <div class="p-section--shallow">
+        <h2 class="p-heading--2">{m("mainBanner_dates")}</h2>
+        <h3 class="p-heading--2">{m("mainBanner_venue")}</h3>
+        <p>{m("mainBanner_description")}</p>
+        <!-- <p><small>{WebsiteConfig.mainBanner.showFootnote ? m("mainBanner_footnote") :""}</small></p> -->
+      </div>
+      <div class="p-section--shallow">
+        {WebsiteConfig.mainBanner.buttons(locale).map((buttonConfig)=>(
+            <a href={buttonConfig.link} target={buttonConfig.target ?? "_self"} class={buttonConfig.class}>
+                {buttonConfig.label}
+            </a>
+        ))}          
+      </div>
+    </div>
+    <div>
+      <div class="p-image-container--cinematic is-cover">
+        <Image src={mainVenue} class="p-image-container__image" decoding="async" loading="eager" fetchpriority={"high"} alt={m("mainBanner_image_alt")} layout={"constrained"}/>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .col p.u-no-margin--bottom {
+    margin-inline-start: 0.1rem;
+  }
+</style>

@@ -1,0 +1,35 @@
+---
+import { WebsiteConfig } from "../config";
+// TODO: replace with the UbuCon Cameroon registration link
+const redirect_url = "https://cm.pycon.org";
+---
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta property="og:title" content={`Register | Inscription | ${WebsiteConfig.siteTitle}`}>
+        <meta property="og:site_name" content={WebsiteConfig.siteTitle} >
+        <meta property="og:url" content="">
+        <meta property="og:description" content="Yaoundé, Cameroon | September 17–19, 2026">
+        <meta property="og:type" content="">
+        <meta property="og:image" content="https://2026.ubuntu-cm.org/og.png">
+
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:site" content=`@${WebsiteConfig.socialMedia.twitter}`>
+        <meta name="twitter:title" content={`Register | Inscription | ${WebsiteConfig.siteTitle}`}>
+        <meta name="twitter:description" content="Yaoundé, Cameroon | September 17–19, 2026">
+        <meta name="twitter:image" content="https://2026.ubuntu-cm.org/og.png">
+
+        <meta http-equiv="refresh" content=`0;url=${redirect_url}` />
+        <title>{WebsiteConfig.siteTitle}</title>
+    </head>
+
+    <body>
+        <p>Si la redirection ne fonctionne pas, <a href={redirect_url}>cliquez ici pour continuer.</a></p>
+        <p>If page redirect doesn't work, <a href={redirect_url}>click here to redirect manually.</a></p>
+    </body>
+    
+    <script is:inline>
+        //redirect
+        window.location = {redirect_url}; 
+    </script>
+</html>

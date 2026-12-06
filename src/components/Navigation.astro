@@ -1,0 +1,138 @@
+---
+import { WebsiteConfig } from "../config";
+import type { SubMenuItem } from "../types/config.types";
+import UbuntuCmSymbolWhite from "@assets/UbuntuCmSymbolWhite.svg"
+import { extractLocaleFromUrl } from "../paraglide/runtime";
+
+const locale = extractLocaleFromUrl(Astro.url);
+---
+
+<header id="navigation" class="p-navigation is-dark" role="banner">
+    <div class="p-navigation__row--25-75">
+        <div class="p-navigation__banner">
+            <div class="p-navigation__tagged-logo">
+                <a class="p-navigation__link" href="/">
+                    <div class="p-navigation__logo-tag">
+                        <img
+                            class="p-navigation__logo-icon"
+                            src={UbuntuCmSymbolWhite.src}
+                            alt=""
+                        />
+                    </div>
+                    <span class="p-navigation__logo-title">{WebsiteConfig.siteTitle}</span>
+                </a>
+            </div>
+            <a href="#navigation"
+                class="p-navigation__toggle--open" aria-haspopup="menu" aria-expanded="false"
+                title="menu"><i class="p-icon--chevron-down"></i></a>
+            <a href="#navigation-closed"
+                class="p-navigation__toggle--close" aria-haspopup="menu" aria-expanded="true"
+                title="close menu"><i class="p-icon--chevron-up"></i></a>
+        </div>
+        <nav class="p-navigation__nav" aria-label="Navigation" role="navigation">
+            <ul class="p-navigation__items" aria-label="Main menu">
+            {WebsiteConfig.navigation(locale).map((navItem, index) => (
+                navItem.childs.length <= 0 ? (
+                    <li class="p-navigation__item">
+                        <a class="p-navigation__link" href={navItem.link}>{navItem.label}</a>
+                    </li>
+                ) : (
+                    <li class="p-navigation__item--dropdown-toggle" id={`link-${index}`}>
+                        <a href={`#link-${index}-menu`}
+                            aria-controls={`link-${index}-menu`} aria-haspopup="menu"
+                            class="p-navigation__link">{navItem.label}</a>
+                        <ul class="p-navigation__dropdown"
+                            id={`link-${index}-menu`}
+                            aria-hidden="true">
+                            {navItem.childs.map((subMenuItem: SubMenuItem)=>(
+                            <li>
+                                <a href={subMenuItem.link} class="p-navigation__dropdown-item">{subMenuItem.label}</a>
+                            </li>
+                            ))}
+                        </ul>
+                    </li>
+                )
+            ))}
+                
+            </ul>
+            <ul class="p-navigation__items" aria-label="Secondary menu">
+                {WebsiteConfig.subNavigation.map((navItem, index) => (
+                    navItem.childs.length <= 0 ? (
+                        <li class="p-navigation__item is-right-shifted">
+                            <a class="p-navigation__link" href={navItem.link}>{navItem.label}</a>
+                        </li>
+                    ) : (
+                        <li class="p-navigation__item--dropdown-toggle is-right-shifted" id={`rlink-${index}`}>
+                            <a href={`#rlink-${index}-menu`}
+                                aria-controls={`rlink-${index}-menu`}
+                                class="p-navigation__link">{navItem.label}</a>
+                            <ul class="p-navigation__dropdown--right"
+                                id={`rlink-${index}-menu`}
+                                aria-hidden="true">
+                                {navItem.childs.map((subMenuItem: SubMenuItem)=>(
+                                <li>
+                                    <a href={subMenuItem.link} class="p-navigation__dropdown-item">{subMenuItem.label}</a>
+                                </li>
+                                ))}
+                            </ul>
+                        </li>
+                    )
+                ))}
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<script>
+    function toggleDropdown(toggle: HTMLElement, open: boolean) {
+        var parentElement = toggle.parentNode as HTMLElement;
+        var dropdown = document.getElementById(
+            toggle.getAttribute("aria-controls") ?? "",
+        );
+        dropdown?.setAttribute("aria-hidden", (!open).toString());
+
+        if (open) {
+            parentElement.classList.add("is-active");
+        } else {
+            parentElement.classList.remove("is-active");
+        }
+    }
+
+    function closeAllDropdowns(toggles: HTMLElement[]) {
+        toggles.forEach(function (toggle) {
+            toggleDropdown(toggle, false);
+        });
+    }
+
+    function handleClickOutside(toggles: HTMLElement[], containerClass: string) {
+        document.addEventListener("click", function (event) {
+            var target = event.target as Element;
+
+            if (target?.closest) {
+                if (!target.closest(containerClass)) {
+                    closeAllDropdowns(toggles);
+                }
+            }
+        });
+    }
+
+    function initNavDropdowns(containerClass: string) {
+        var toggles = [].slice.call(
+            document.querySelectorAll(containerClass + " [aria-controls]"),
+        );
+
+        handleClickOutside(toggles, containerClass);
+
+        toggles.forEach(function (toggle: HTMLElement) {
+            toggle.addEventListener("click", function (e) {
+                e.preventDefault();
+
+                const shouldOpen = !(toggle?.parentNode as HTMLElement)?.classList.contains("is-active");
+                closeAllDropdowns(toggles);
+                toggleDropdown(toggle, shouldOpen);
+            });
+        });
+    }
+
+    initNavDropdowns(".p-navigation__item--dropdown-toggle");
+</script>

@@ -1,0 +1,23 @@
+---
+import Shell from "@layouts/Shell.astro";
+
+
+const { frontmatter } = Astro.props;
+---
+<style is:global>
+    table {
+        display: block;
+        overflow-x: auto;
+        word-break: keep-all;
+    }
+</style>
+<Shell title={frontmatter.title}>
+    <div class="p-section p-strip is-shallow" role="article">
+        <div class="grid-row">
+            <h1>{frontmatter.title}</h1>
+            <p>{frontmatter.description}</p>
+            <hr class="p-rule">
+            <slot />
+        </div>
+    </div>
+</Shell>

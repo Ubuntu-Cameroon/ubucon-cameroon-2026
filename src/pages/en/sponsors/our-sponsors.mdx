@@ -1,0 +1,16 @@
+---
+layout: /src/layouts/Shell.astro
+title: Our sponsors
+description: Sponsors who make our event possible!
+---
+import Sponsors from "@components/Sponsors.astro";
+
+<div class="p-section p-strip is-shallow">
+    <div class="row">
+    <b>{frontmatter.description}</b>
+    <hr class="p-rule"/>
+    Thank you to all our generous sponsors whose support makes our event possible!
+    Interested in sponsoring us? [See how to become a sponsor!](../become-a-sponsor)
+    </div>
+</div>
+<Sponsors/>

@@ -1,0 +1,45 @@
+---
+import { getRelativeLocaleUrlList } from 'astro:i18n';
+import { WebsiteConfig } from '../config';
+import { baseLocale } from "../paraglide/runtime";
+
+export function getStaticPaths() {
+	return getRelativeLocaleUrlList().map((locale) => {
+		let localeItem = locale.split('/')[1];
+		return {
+			params: { locale: localeItem },
+		};
+	});
+}
+---
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="refresh" content={`0;url=/${baseLocale}/`} />
+		<meta name="description" content={WebsiteConfig.siteDescription} />
+		<meta name="viewport" content="width=device-width" />
+		<link rel="icon" type="image/svg+xml" href={WebsiteConfig.faviconPath} />
+		<meta property="og:title" content={WebsiteConfig.siteTitle}>
+        <meta property="og:site_name" content={WebsiteConfig.siteTitle} >
+        <meta property="og:url" content="https://2026.ubuntu-cm.org">
+        <meta property="og:description" content="Yaoundé, Cameroon | September 17–19, 2026">
+        <meta property="og:type" content="">
+        <meta property="og:image" content="https://2026.ubuntu-cm.org/og.png">
+
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:site" content=`@${WebsiteConfig.socialMedia.twitter}`>
+        <meta name="twitter:title" content={WebsiteConfig.siteTitle}>
+        <meta name="twitter:description" content="Yaoundé, Cameroon | September 17–19, 2026">
+        <meta name="twitter:image" content="https://2026.ubuntu-cm.org/og.png">
+        <title>{WebsiteConfig.siteTitle}</title>
+    </head>
+    <body>
+        <p>
+            <span>Si JavaScript est désactivé ou si la redirection ne fonctionne pas, cliquez sur le lien ci-dessous.</span>
+            <span>If you disabled JavaScript, or not working as normally, then click the link below to enter our website.</span>
+        </p>
+        <p>
+            <a href={`/${baseLocale}/`}>UbuCon Cameroon 2026</a>
+        </p>
+    </body>
+</html>

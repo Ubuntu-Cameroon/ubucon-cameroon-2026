@@ -1,0 +1,126 @@
+---
+import { WebsiteConfig } from "../config";
+import { extractLocaleFromUrl } from "@paraglide/runtime";
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const { title, description } = Astro.props;
+const locale = extractLocaleFromUrl(Astro.url);
+---
+
+<!doctype html>
+	<html lang={locale}>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="description" content={description ? description : WebsiteConfig.siteDescription} />
+		<meta name="viewport" content="width=device-width" />
+		<link rel="icon" type="image/svg+xml" href={WebsiteConfig.faviconPath} />
+		<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+		<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
+		<meta property="og:title" content={WebsiteConfig.siteTitle}>
+        <meta property="og:site_name" content={WebsiteConfig.siteTitle} >
+        <meta property="og:url" content="https://2026.ubuntu-cm.org">
+        <meta property="og:description" content="Yaoundé, Cameroon | September 17–19, 2026">
+        <meta property="og:type" content="">
+        <meta property="og:image" content="https://2026.ubuntu-cm.org/og.png">
+
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:site" content=`@${WebsiteConfig.socialMedia.twitter}`>
+        <meta name="twitter:title" content={WebsiteConfig.siteTitle}>
+        <meta name="twitter:description" content="Yaoundé, Cameroon | September 17–19, 2026">
+        <meta name="twitter:image" content="https://2026.ubuntu-cm.org/og.png">
+		<meta name="generator" content={Astro.generator} />
+		<title>{title ? `${title} | ${WebsiteConfig.siteTitle}` : WebsiteConfig.siteTitle}</title>
+	</head>
+	<body class="is-dark">
+		<slot />
+	</body>
+	<script is:inline src="https://loopback.social/banner.js" data-color="#262626" defer></script>
+</html>
+<style lang="scss" is:global>
+// Import the framework
+@import "vanilla-framework";
+
+// Include all of Vanilla Framework
+@include vanilla;
+@include vf-p-icon-tag;
+@include vf-p-icon-topic;
+
+
+// Apply Keep-All and Web Font to Korean words
+body {
+	word-break: keep-all;
+	font-family: "Ubuntu Sans", "Ubuntu variable", Ubuntu, "Pretendard Variable", Pretendard,  -apple-system, Segoe UI, Roboto, Oxygen, Cantarell, Fira Sans, Droid Sans, "Helvetica Neue",sans-serif;
+	font-display: swap;
+	position: relative;
+	padding-top: 28px;
+}
+
+.p-media-object--large .p-media-object__image {
+	object-fit: cover;
+	width: 100%;
+	aspect-ratio: 1/1;
+}
+
+.p-navigation__toggle--open, .p-navigation__toggle--close {
+	height: 100%;
+	text-align: center;
+	line-height: 2;
+}
+
+.ukc-floating-ui {
+	position: fixed;
+	bottom: 0rem;
+	right: 1rem;
+	z-index: 10000;
+}
+
+.sponsor-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.sponsor-title > .p-chip {
+	margin: 0;
+}
+
+body > #global-top-banner {
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 28px;
+	box-shadow: none;
+	background: #262626;
+}
+
+@media (max-width: 768px) {
+	body {
+		padding-top: 26px;
+	}
+
+	body > #global-top-banner {
+		height: 26px;
+	}
+}
+
+@media (max-width: 480px) {
+	body {
+		padding-top: 22px;
+	}
+
+	body > #global-top-banner {
+		height: 22px;
+	}
+}
+
+.gtb-dropdown-toggle, .view-all-news {
+	margin-bottom: 0;
+}
+</style>
