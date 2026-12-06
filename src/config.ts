@@ -24,10 +24,12 @@ export const WebsiteConfig = {
         githubUrl: "https://github.com/Ubuntu-Cameroon",
         logoWorksUrl: "https://github.com/Ubuntu-Cameroon/logo-works",
     },
+    // Ubuntu Cameroon social links, shown in the footer, the home page, the community page
+    // and the "Stay informed" box. Add an X/Twitter handle (without @) here if one is created.
     socialMedia: {
-        // TODO: confirm the Ubuntu Cameroon X/Twitter handle
-        "twitter": ""
-    },
+        linkedin: "https://www.linkedin.com/company/ubuntu-cameroon/",
+        whatsapp: "https://chat.whatsapp.com/CUhD5QepU3WCj5RjbxbhiM",
+    } as { linkedin: string, whatsapp: string, twitter?: string },
     // No Indico event yet for UbuCon Cameroon. The CFP ran through PyCon Cameroon.
     indicoBase: "https://cm.pycon.org",
     faviconPath: "/favicon.svg",

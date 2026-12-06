@@ -8,6 +8,7 @@ import { useTranslations } from "../i18n/utils.ts";
 const locale = extractLocaleFromUrl(Astro.url) ?? "en";
 const m = useTranslations(locale);
 const { discourseUrl, email } = WebsiteConfig.community;
+const { linkedin, whatsapp } = WebsiteConfig.socialMedia;
 const mailto = `mailto:${email}?subject=${encodeURIComponent(m("stay_email_subject"))}`;
 ---
 
@@ -26,7 +27,12 @@ const mailto = `mailto:${email}?subject=${encodeURIComponent(m("stay_email_subje
                     <a class="p-button--positive" href={discourseUrl} target="_blank" rel="noopener">{m("stay_discourse")}</a>
                     <a class="p-button" href={mailto}>{m("stay_email")}</a>
                 </p>
-                <p class="p-text--small u-no-margin--bottom">{m("stay_discourse_tip")}</p>
+                <p class="p-text--small">{m("stay_discourse_tip")}</p>
+                <p class="u-no-margin--bottom">
+                    {m("stay_social")}
+                    {" "}<a href={linkedin} target="_blank" rel="noopener">LinkedIn</a>
+                    {" · "}<a href={whatsapp} target="_blank" rel="noopener">WhatsApp</a>
+                </p>
             </div>
         </div>
     </div>

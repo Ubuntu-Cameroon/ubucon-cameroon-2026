@@ -46,16 +46,16 @@ const typeChip: Record<ProgramSession["type"], string> = {
 		<h1>{m("schedule_title")}</h1>
 		<p>{m("schedule_description")}</p>
 		<p>
-			<a href={pyconAgendaUrl} target="_blank" rel="noopener">{m("schedule_full_pycon")} ›</a>
+			<a class="p-button--positive" href={pyconAgendaUrl} target="_blank" rel="noopener">{m("schedule_full_pycon")}</a>
 		</p>
 		<hr class="p-rule">
 	</div>
 
-	{programDays.map((day, idx) => (
+	{programDays.map((day) => (
 		<section class={`p-section schedule-day${day.ubucon ? " is-ubucon" : ""}`} aria-labelledby={`schedule-${day.key}`}>
 			<div class="grid-row">
 				<h2 id={`schedule-${day.key}`} class="p-heading--3">
-					{m("schedule_day")} {idx + 1} · {dateFormat.format(new Date(`${day.date}T12:00:00+01:00`))}
+					{m("schedule_day")} {day.dayNumber} · {dateFormat.format(new Date(`${day.date}T12:00:00+01:00`))}
 					<br />
 					<span class="p-text--small-caps">{day.ubucon ? m("schedule_ubucon_day") : m("schedule_pycon_day")}</span>
 				</h2>

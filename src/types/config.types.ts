@@ -23,7 +23,12 @@ export type WebSiteConfig = {
         githubUrl: string;
         logoWorksUrl: string;
     };
-    socialMedia: { [key: string]: string };
+    socialMedia: {
+        linkedin: string;
+        whatsapp: string;
+        /** X/Twitter handle without @ */
+        twitter?: string;
+    };
     indicoBase: string,
     faviconPath: string;
     navigation: (locale: Locale) => Array<{
