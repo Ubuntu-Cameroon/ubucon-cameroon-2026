@@ -11,7 +11,7 @@ const { frontmatter } = Astro.props;
         word-break: keep-all;
     }
 </style>
-<Shell title={frontmatter.title}>
+<Shell title={frontmatter.title} description={frontmatter.description}>
     <div class="p-section p-strip is-shallow" role="article">
         <div class="grid-row">
             <h1>{frontmatter.title}</h1>

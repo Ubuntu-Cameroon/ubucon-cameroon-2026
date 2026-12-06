@@ -40,7 +40,7 @@ const typeChip: Record<ProgramSession["type"], string> = {
 };
 ---
 
-<Shell title={m("schedule_title")}>
+<Shell title={m("schedule_title")} description={m("schedule_description")}>
 <div class="p-section p-strip is-shallow" role="main">
 	<div class="grid-row">
 		<h1>{m("schedule_title")}</h1>
@@ -88,6 +88,13 @@ const typeChip: Record<ProgramSession["type"], string> = {
 									<p class="p-text--small u-text--muted">
 										{[s.speaker, langLabel(s.lang), s.category].filter(Boolean).join(" · ")}
 									</p>
+									{(s.video || s.slides) && (
+										<p class="p-text--small">
+											{s.video && <a href={s.video} target="_blank" rel="noopener">{m("schedule_video")} ›</a>}
+											{s.video && s.slides && " · "}
+											{s.slides && <a href={s.slides} target="_blank" rel="noopener">{m("schedule_slides")} ›</a>}
+										</p>
+									)}
 								</td>
 								<td class="schedule-room">{s.room ?? ""}</td>
 							</tr>

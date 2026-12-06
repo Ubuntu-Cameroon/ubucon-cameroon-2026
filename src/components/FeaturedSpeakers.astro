@@ -1,112 +1,82 @@
 ---
-import { WebsiteConfig } from "../config";
+// Speakers of the UbuCon Cameroon day, from src/data/speakers.ts (no Indico needed).
+import { Image } from "astro:assets";
 import eventLogo from "@assets/logo.svg";
 import { extractLocaleFromUrl } from "../paraglide/runtime";
 import { useTranslations } from "../i18n/utils.ts";
+import { ubuconSpeakers, pyconSpeakerBaseUrl } from "@data/speakers";
+import { pyconSessionBaseUrl } from "@data/program";
 
-const locale = extractLocaleFromUrl(Astro.url);
+interface Props {
+    /** How many speakers to show. */
+    limit?: number;
+}
+
+const { limit = 6 } = Astro.props;
+const locale = extractLocaleFromUrl(Astro.url) ?? "en";
 const m = useTranslations(locale);
-
-// Only call Indico when featured sessions are configured, and never let a
-// network error take the whole home page down.
-let sessions: any[] = [];
-if (WebsiteConfig.featuredSpeakers.contributionIds.length > 0) {
-    try {
-        const indicoResponse = await fetch(WebsiteConfig.featuredSpeakers.indicoExportUrl);
-        const indicoResJson = await indicoResponse.json();
-        sessions = indicoResJson.results ? indicoResJson.results[0].contributions : [];
-    } catch (error) {
-        console.warn("Could not load featured speakers from Indico:", error);
-    }
-}
-const featuredSessions = sessions.filter((session: any) => {
-    return WebsiteConfig.featuredSpeakers.contributionIds.includes(session.friendly_id);
-});
-
-const featuredSpeakers = [];
-for (const session of featuredSessions) {
-    if (session.speakers.length === 0) {
-        featuredSpeakers.push({
-            name: "TBD",
-            profileImg: null,
-            title: session.title,
-            url: session.url
-        });
-    }
-    
-    for (const speaker of session.speakers) {
-        const imgId = WebsiteConfig.featuredSpeakers.speakerIds.find(
-            (user) => speaker.db_id === user.db_id
-        );
-        featuredSpeakers.push({
-            name: `${speaker.first_name} ${speaker.last_name}`,
-            profileImg: imgId?.user,
-            title: session.title,
-            url: session.url
-        })
-    }
-}
-
+const speakers = ubuconSpeakers.slice(0, limit);
 ---
 
-{featuredSpeakers.length <= 0 ? "":
-    <section class="p-section">
-	    <div class="p-section--shallow">
-	        <div class="row">
-	            <hr class="p-rule">
-	        </div>
-
-            <div class="row">
-            <h2>{m("featuredBanner_title")}</h2>
-            {featuredSpeakers.map((speaker) => (
-                <div class="col-4 col-medium-3">
-                    <a class="p-media-object--large p-button--base" href={speaker.url} target="_blank">
-                        <img src={speaker.profileImg ? 
-                                `https://events.canonical.com/user/${speaker.profileImg}/picture-default`
-                                : eventLogo.src
-                            }
-                            onerror={`this.onerror=null;this.src=${eventLogo.src}`}
-                            class="p-media-object__image is-round"
-                            decoding="async"
-                            alt=""
-                            loading="lazy"
-                        />
-                        <div class="p-media-object__details">
-                            <h3>
-                                {speaker.name}
-                            </h3>
-                            <p class="p-media-object__content">
-                                {speaker.title}
-                            </p>
-                            <ul class="p-media-object__meta-list" />
-                        </div>
-                    </a>
-                </div>
-            ))
-        }
+{speakers.length > 0 && (
+<section class="p-section" aria-labelledby="featured-speakers-title">
+    <div class="grid-row">
+        <hr class="p-rule" />
     </div>
-            <div class="row">
-                <div class="col-12">
-                    <a href={`programs/timetable`} class="p-button">
-                        {m("featuredBanner_button")}
-                    </a>
-                </div>
-            </div>
+    <div class="grid-row">
+        <div class="grid-col-2 grid-col-medium-8">
+            <h2 id="featured-speakers-title">{m("featuredBanner_title")}</h2>
+            <p>{m("featuredBanner_description")}</p>
         </div>
+        <div class="grid-col-6 grid-col-medium-8">
+            <ul class="speaker-list p-list">
+                {speakers.map((speaker) => (
+                    <li class="speaker">
+                        {speaker.photo ? (
+                            <Image class="speaker__photo" src={speaker.photo} alt="" width={96} height={96} loading="lazy" decoding="async" />
+                        ) : (
+                            <img class="speaker__photo" src={eventLogo.src} alt="" width="96" height="96" loading="lazy" decoding="async" />
+                        )}
+                        <div>
+                            <h3 class="p-heading--5 u-no-margin--bottom">
+                                <a href={`${pyconSpeakerBaseUrl}${speaker.pyconId}`} target="_blank" rel="noopener">{speaker.name}</a>
+                            </h3>
+                            {speaker.talks.map((talk) => (
+                                <p class="u-no-margin--bottom">
+                                    <a href={`${pyconSessionBaseUrl}${talk.pyconId}`} target="_blank" rel="noopener">{talk.title}</a>
+                                </p>
+                            ))}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+            <p>
+                <a href={`/${locale}/programs/schedule`} class="p-button">{m("featuredBanner_button")}</a>
+            </p>
+        </div>
+    </div>
 </section>
-}
+)}
 
 <style>
-    h3 {
-        color: var(--vf-color-link-default);
+    .speaker-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+        gap: 1.5rem;
     }
 
-    h3, .p-media-object__content {
-        margin-bottom: 0;
+    .speaker {
+        display: flex;
+        gap: 1rem;
+        align-items: flex-start;
+        margin: 0;
     }
 
-    .p-button--base {
-        text-align: start;
-        justify-content: start;
+    .speaker__photo {
+        flex: none;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        object-fit: cover;
     }
 </style>

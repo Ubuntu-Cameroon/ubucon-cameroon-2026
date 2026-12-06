@@ -8,15 +8,27 @@ import { m } from "@paraglide/messages";
 import ThemeSwither from '@components/ThemeSwither.astro';
 interface Props {
 	title?: string;
+	description?: string;
+	/** Set when an MDX page uses this file directly as its layout. */
+	frontmatter?: { title?: string; description?: string };
 }
 
-const { title } = Astro.props;
+const title = Astro.props.title ?? Astro.props.frontmatter?.title;
+const description = Astro.props.description ?? Astro.props.frontmatter?.description;
 const locale = extractLocaleFromUrl(Astro.url);
 setLocale(locale ?? "en");
 ---
 
-<Layout title={title}>
+<Layout title={title} description={description}>
     <a id="skip-to-main-content" href="#mainContent" class="p-link--skip">{m["skip_content"]()}</a>
+    {WebsiteConfig.eventEndedNotice.enabled && (
+        <aside class="event-ended-notice" aria-label={m["notice_link"]()}>
+            <p class="u-no-margin--bottom">
+                {m["notice_text"]()}
+                {" "}<a href={WebsiteConfig.eventEndedNotice.reportUrl} target="_blank" rel="noopener">{m["notice_link"]()} ›</a>
+            </p>
+        </aside>
+    )}
     <Navigation/>
     <main id="mainContent">
         <slot />
@@ -42,7 +54,8 @@ setLocale(locale ?? "en");
                                             {maxHeight: "60px", paddingTop: "10px", filter: "contrast(50%)"} :
                                             {maxHeight: "60px", paddingTop: "10px"}
                                         }
-                                        height="60px"
+                                        height="60"
+                                        width="483"
                                         class="p-logo-section__logo"
                                         src={item.logoImage}
                                         loading="lazy"
@@ -108,6 +121,14 @@ setLocale(locale ?? "en");
                                 <small>{m["footer_source"]()}</small>
                             </a>
                         </li>
+                        {WebsiteConfig.pastEditions.length > 0 && (
+                            <li class="p-inline-list__item">
+                                <small>{m["footer_other_years"]()}:</small>
+                                {WebsiteConfig.pastEditions.map((edition) => (
+                                    <a href={edition.url}><small>{edition.year}</small></a>
+                                ))}
+                            </li>
+                        )}
                         <li class="p-inline-list__item">
                             <a href="https://ubucon.org">
                                 <small>{m["footer_ubucons"]()}</small>
@@ -144,6 +165,27 @@ setLocale(locale ?? "en");
 </Layout>
 
 <style>
+    .event-ended-notice {
+        /* Darker than Ubuntu orange so white text passes WCAG AA contrast. */
+        background-color: #b8400f;
+        color: #fff;
+        padding: 0.35rem 1.5rem;
+        text-align: center;
+        font-size: 0.875rem;
+    }
+
+    .event-ended-notice p {
+        max-width: none;
+        padding-top: 0;
+    }
+
+    .event-ended-notice a,
+    .event-ended-notice a:visited {
+        color: #fff;
+        text-decoration: underline;
+        font-weight: 600;
+    }
+
     .p-link--skip {
         width: 100%;
     }

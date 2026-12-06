@@ -30,7 +30,8 @@ export default function SponsorLogoAndModal(props: SponsorLogoAndModalProps) {
         }
     };
     const closeKeyListener = (e: KeyboardEvent) => closeHandler(e);
-    setLocale(props.locale ?? "en");
+    // reload: false, otherwise Paraglide reloads the page in the browser on French pages.
+    setLocale(props.locale ?? "en", { reload: false });
     const levelId = props.level.toLowerCase().replace(/\s+/g, "-");
 
 

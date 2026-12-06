@@ -5,14 +5,24 @@ export interface SubMenuItem {
     label: string;
 }
 
-export type Speakers = Array<{
-    db_id: number;
-    user: number;
-}>;
-
 export type WebSiteConfig = {
     siteTitle: string;
     siteDescription: string;
+    siteUrl: string;
+    eventEndedNotice: {
+        enabled: boolean;
+        reportUrl: string;
+    };
+    pastEditions: Array<{
+        year: number;
+        url: string;
+    }>;
+    community: {
+        discourseUrl: string;
+        email: string;
+        githubUrl: string;
+        logoWorksUrl: string;
+    };
     socialMedia: { [key: string]: string };
     indicoBase: string,
     faviconPath: string;
@@ -50,8 +60,6 @@ export type WebSiteConfig = {
     featuredSpeakers: {
         indicoExportUrl: string;
         contributionIds: number[];
-        speakerIds: Speakers;
-        fullSchedulesUrl: string;
     };
     topics: {
         last: {

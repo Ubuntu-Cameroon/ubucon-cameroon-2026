@@ -39,6 +39,23 @@ The **Deploy to GitHub Pages** workflow builds the site (`withastro/action`) and
 (`actions/deploy-pages`). Follow it in the **Actions** tab. It can also be started by hand
 there with **Run workflow**.
 
+## Protecting the main branch (once)
+
+Every push to `main` is published, so changes should go through a pull request that builds first.
+The [`CI`](.github/workflows/ci.yml) workflow builds the site for every pull request to `main`
+and every push to another branch.
+
+In the GitHub repository, go to **Settings → Branches → Add branch ruleset** (or **Add classic branch protection rule**):
+
+1. **Branch name pattern / target:** `main`.
+2. Tick **Require a pull request before merging**.
+3. Tick **Require status checks to pass**, then add the check **Build** (from the `CI` workflow).
+   The check only appears in the list after the workflow has run once, for example on a test pull request.
+4. Tick **Block force pushes** (in classic rules: leave **Allow force pushes** unticked).
+5. Optionally tick **Restrict deletions**, then save.
+
+Then work on a branch, push it, open a pull request to `main`, and merge once the **Build** check is green.
+
 ## Building locally
 
 ```bash

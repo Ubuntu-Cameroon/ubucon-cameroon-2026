@@ -16,6 +16,10 @@ export interface ProgramSession {
     pyconId?: string;
     /** true for UbuCon Cameroon and Ubuntu / Linux sessions. */
     ubuntu?: boolean;
+    /** Link to the recording, once published (none were published as of 2026-12-06). */
+    video?: string;
+    /** Link to the slides, once published (none were published as of 2026-12-06). */
+    slides?: string;
 }
 
 export interface ProgramDay {

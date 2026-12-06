@@ -72,7 +72,7 @@ const locale = extractLocaleFromUrl(Astro.url);
 setLocale(locale ?? "en");
 ---
 
-<Shell title={m["nav_programs_topics"]()}>
+<Shell title={m["nav_programs_topics"]()} description={m["topics_description"]()}>
 <div class="p-section p-strip is-shallow" role="main">
     <div class="grid-row">
         <h1>{m["nav_programs_topics"]()}</h1>

@@ -8,39 +8,94 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
-const locale = extractLocaleFromUrl(Astro.url);
+const locale = extractLocaleFromUrl(Astro.url) ?? "en";
+const siteUrl = WebsiteConfig.siteUrl;
+const pageTitle = title ? `${title} | ${WebsiteConfig.siteTitle}` : WebsiteConfig.siteTitle;
+const pageDescription = description ? description : WebsiteConfig.siteDescription;
+// Canonical URL of this page, always on the production domain.
+const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
+const ogImage = `${siteUrl}/og.png`;
+// The same page in the other language, for hreflang links.
+const localeMatch = Astro.url.pathname.match(/^\/(en|fr)(\/.*)?$/);
+const alternates = localeMatch
+	? ["en", "fr"].map((lang) => ({ lang, href: new URL(`/${lang}${localeMatch[2] ?? "/"}`, siteUrl).href }))
+	: [];
+// schema.org Event data, only on the two home pages.
+const isHome = /^\/(en|fr)\/?$/.test(Astro.url.pathname);
+const eventJsonLd = {
+	"@context": "https://schema.org",
+	"@type": "Event",
+	name: "UbuCon Cameroon 2026",
+	description: "UbuCon Cameroon 2026, the conference of the Ubuntu Cameroon community, co-located with the first PyCon Cameroon.",
+	startDate: "2026-09-17",
+	endDate: "2026-09-19",
+	eventStatus: "https://schema.org/EventScheduled",
+	eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+	location: {
+		"@type": "Place",
+		name: "Girafe Hôtel",
+		address: {
+			"@type": "PostalAddress",
+			streetAddress: "Elig-Essono, facing Sanza Night Club, BP 764",
+			addressLocality: "Yaoundé",
+			addressCountry: "CM",
+		},
+	},
+	organizer: [
+		{ "@type": "Organization", name: "Ubuntu Cameroon Community", url: WebsiteConfig.community.discourseUrl },
+		{ "@type": "Organization", name: "PyCon Cameroon", url: "https://cm.pycon.org" },
+	],
+	image: [ogImage],
+	url: `${siteUrl}/en/`,
+	inLanguage: ["en", "fr"],
+};
 ---
 
 <!doctype html>
 	<html lang={locale}>
 	<head>
 		<meta charset="UTF-8" />
-		<meta name="description" content={description ? description : WebsiteConfig.siteDescription} />
 		<meta name="viewport" content="width=device-width" />
+		<title>{pageTitle}</title>
+		<meta name="description" content={pageDescription} />
+		<link rel="canonical" href={canonicalUrl} />
+		{alternates.map((alt) => <link rel="alternate" hreflang={alt.lang} href={alt.href} />)}
+		{alternates.length > 0 && <link rel="alternate" hreflang="x-default" href={alternates[0].href} />}
 		<link rel="icon" type="image/svg+xml" href={WebsiteConfig.faviconPath} />
+		<link rel="sitemap" href="/sitemap-index.xml" />
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet">
-		<meta property="og:title" content={WebsiteConfig.siteTitle}>
-        <meta property="og:site_name" content={WebsiteConfig.siteTitle} >
-        <meta property="og:url" content="https://2026.ubuntu-cm.org">
-        <meta property="og:description" content="Yaoundé, Cameroon | September 17–19, 2026">
-        <meta property="og:type" content="">
-        <meta property="og:image" content="https://2026.ubuntu-cm.org/og.png">
+		<!-- Load Ubuntu Sans without blocking the first paint. -->
+		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:ital,wght@0,100..800;1,100..800&display=swap">
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:ital,wght@0,100..800;1,100..800&display=swap" media="print" onload="this.media='all'">
+		<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:ital,wght@0,100..800;1,100..800&display=swap"></noscript>
+		<meta property="og:title" content={pageTitle}>
+		<meta property="og:site_name" content={WebsiteConfig.siteTitle} >
+		<meta property="og:url" content={canonicalUrl}>
+		<meta property="og:description" content={pageDescription}>
+		<meta property="og:type" content="website">
+		<meta property="og:locale" content={locale === "fr" ? "fr_FR" : "en_US"}>
+		<meta property="og:image" content={ogImage}>
 
-        <meta name="twitter:card" content="summary_large_image">
-        <meta name="twitter:site" content=`@${WebsiteConfig.socialMedia.twitter}`>
-        <meta name="twitter:title" content={WebsiteConfig.siteTitle}>
-        <meta name="twitter:description" content="Yaoundé, Cameroon | September 17–19, 2026">
-        <meta name="twitter:image" content="https://2026.ubuntu-cm.org/og.png">
+		<meta name="twitter:card" content="summary_large_image">
+		{WebsiteConfig.socialMedia.twitter && <meta name="twitter:site" content={`@${WebsiteConfig.socialMedia.twitter}`}>}
+		<meta name="twitter:title" content={pageTitle}>
+		<meta name="twitter:description" content={pageDescription}>
+		<meta name="twitter:image" content={ogImage}>
 		<meta name="generator" content={Astro.generator} />
-		<title>{title ? `${title} | ${WebsiteConfig.siteTitle}` : WebsiteConfig.siteTitle}</title>
+		{isHome && <script type="application/ld+json" set:html={JSON.stringify(eventJsonLd)} />}
 	</head>
 	<body class="is-dark">
 		<slot />
 	</body>
 </html>
 <style lang="scss" is:global>
+// Vanilla only adds its own @font-face rules (from assets.ubuntu.com) when the base
+// font name contains "Ubuntu". Those files fail to load in Chrome
+// (ERR_RESPONSE_HEADERS_MULTIPLE_CONTENT_DISPOSITION), so we name the font in lower
+// case and load Ubuntu Sans from Google Fonts in the <head> instead.
+$font-base-family: '"ubuntu sans", -apple-system, "Segoe UI", "Roboto", "Oxygen", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif';
+
 // Import the framework
 @import "vanilla-framework";
 
@@ -50,11 +105,16 @@ const locale = extractLocaleFromUrl(Astro.url);
 @include vf-p-icon-topic;
 
 
+// Underline links inside running text, so they are not told apart by color alone.
+main p a:not([class]),
+main li a:not([class]) {
+	text-decoration: underline;
+}
+
 body {
-	font-family: "Ubuntu Sans", "Ubuntu variable", Ubuntu, -apple-system, Segoe UI, Roboto, Oxygen, Cantarell, Fira Sans, Droid Sans, "Helvetica Neue",sans-serif;
+	font-family: "Ubuntu Sans", -apple-system, Segoe UI, Roboto, Oxygen, Cantarell, Fira Sans, Droid Sans, "Helvetica Neue",sans-serif;
 	font-display: swap;
 	position: relative;
-	padding-top: 28px;
 }
 
 .p-media-object--large .p-media-object__image {

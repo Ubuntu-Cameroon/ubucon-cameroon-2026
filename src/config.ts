@@ -4,11 +4,26 @@ import UbuConCmLogo from './assets/logo.svg';
 import CityImage from './assets/hall.jpg';
 import UbuntuCameroonLogo from "./assets/UbuntuCameroon.svg";
 import { baseLocale, setLocale } from "./paraglide/runtime.js";
-import type { Speakers, WebSiteConfig } from "./types/config.types.ts";
+import type { WebSiteConfig } from "./types/config.types.ts";
 
 export const WebsiteConfig = {
     siteTitle: "UbuCon Cameroon 2026",
     siteDescription: "Yaoundé, Cameroon | September 17–19, 2026 | Co-located with PyCon Cameroon",
+    siteUrl: "https://2026.ubuntu-cm.org",
+    // Slim notice at the top of every page. Set enabled to false for the next edition.
+    eventEndedNotice: {
+        enabled: true,
+        reportUrl: "https://cm.pycon.org/report",
+    },
+    // Links to other editions of UbuCon Cameroon, shown in the footer when not empty.
+    // Example: { year: 2027, url: "https://2027.ubuntu-cm.org" }
+    pastEditions: [] as { year: number, url: string }[],
+    community: {
+        discourseUrl: "https://discourse.ubuntu.com/c/community/circles/ubuntu-cm/424",
+        email: "contact@ubuntu-cm.org",
+        githubUrl: "https://github.com/Ubuntu-Cameroon",
+        logoWorksUrl: "https://github.com/Ubuntu-Cameroon/logo-works",
+    },
     socialMedia: {
         // TODO: confirm the Ubuntu Cameroon X/Twitter handle
         "twitter": ""
@@ -29,6 +44,11 @@ export const WebsiteConfig = {
             {
                 label: m["nav_venue_safety"](),
                 link: `/${locale}/venue-and-safety`,
+                childs: []
+            },
+            {
+                label: m["nav_community"](),
+                link: `/${locale}/community`,
                 childs: []
             },
             {
@@ -130,11 +150,11 @@ export const WebsiteConfig = {
         },
         logo: UbuConCmLogo
     },
+    // Indico data, only used by the (unlinked) timetable and topics pages.
+    // Featured speakers on the home page come from src/data/speakers.ts.
     featuredSpeakers: {
         indicoExportUrl: "", // TODO: set once UbuCon Cameroon has an Indico event
         contributionIds: [] as number[],
-        speakerIds: [] as Speakers,
-        fullSchedulesUrl: "" // TODO: set once UbuCon Cameroon has an Indico event
     },
     topics: {
         last: {

@@ -1,0 +1,33 @@
+---
+// "Stay informed about UbuCon Cameroon 2027" box. There is no form backend:
+// it points to the Discourse category and to a pre-filled email.
+import { WebsiteConfig } from "../config";
+import { extractLocaleFromUrl } from "../paraglide/runtime";
+import { useTranslations } from "../i18n/utils.ts";
+
+const locale = extractLocaleFromUrl(Astro.url) ?? "en";
+const m = useTranslations(locale);
+const { discourseUrl, email } = WebsiteConfig.community;
+const mailto = `mailto:${email}?subject=${encodeURIComponent(m("stay_email_subject"))}`;
+---
+
+<section class="p-section stay-informed" aria-labelledby="stay-informed-title">
+    <div class="grid-row">
+        <hr class="p-rule" />
+    </div>
+    <div class="grid-row">
+        <div class="grid-col-2 grid-col-medium-8">
+            <h2 id="stay-informed-title">{m("stay_title")}</h2>
+        </div>
+        <div class="grid-col-6 grid-col-medium-8">
+            <div class="p-card--highlighted">
+                <p>{m("stay_description")}</p>
+                <p>
+                    <a class="p-button--positive" href={discourseUrl} target="_blank" rel="noopener">{m("stay_discourse")}</a>
+                    <a class="p-button" href={mailto}>{m("stay_email")}</a>
+                </p>
+                <p class="p-text--small u-no-margin--bottom">{m("stay_discourse_tip")}</p>
+            </div>
+        </div>
+    </div>
+</section>

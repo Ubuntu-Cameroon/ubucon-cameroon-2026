@@ -8,7 +8,11 @@ import sitemap from "@astrojs/sitemap";
 
 // https://astro.build/config
 export default defineConfig({
-  integrations: [react(), mdx(), sitemap()],
+  integrations: [react(), mdx(), sitemap({
+    // Leave out redirect pages and the Indico-only pages that are not linked yet.
+    filter: (page) => !/\/(cfp|tickets|programs\/timetable|programs\/topics)\/$/.test(page)
+      && page !== "https://2026.ubuntu-cm.org/",
+  })],
   i18n: {
     defaultLocale: "en",
     locales: ["en", "fr"],
