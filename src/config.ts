@@ -30,8 +30,6 @@ export const WebsiteConfig = {
         linkedin: "https://www.linkedin.com/company/ubuntu-cameroon/",
         whatsapp: "https://chat.whatsapp.com/CUhD5QepU3WCj5RjbxbhiM",
     } as { linkedin: string, whatsapp: string, twitter?: string },
-    // No Indico event yet for UbuCon Cameroon. The CFP ran through PyCon Cameroon.
-    indicoBase: "https://cm.pycon.org",
     faviconPath: "/favicon.svg",
     navigation: (currentLocale?: Locale) => {
         const locale = currentLocale ?? baseLocale;
@@ -69,15 +67,6 @@ export const WebsiteConfig = {
                         label: m["nav_programs_schedule"](),
                         link: `/${locale}/programs/schedule`
                     }
-                    // Topics page reads from an Indico event. Re-enable once UbuCon Cameroon has one.
-                    // {
-                    //     label: m["nav_programs_topics"](),
-                    //     link: `/${locale}/programs/topics`
-                    // }
-            //         {
-            //             label: m["nav_programs_timetable"](),
-            //             link: `/${locale}/programs/timetable`
-            //         },
                 ]
             },
             {
@@ -142,39 +131,10 @@ export const WebsiteConfig = {
                     link: "https://discourse.ubuntu.com/t/event-report-ubucon-cameroon-x-pycon-cameroon-2026/89699",
                     class: "p-button",
                     target: "_blank"
-                },
-                // {
-                //     label: m["nav_programs_timetable"](),
-                //     link: `/${locale}/programs/timetable`,
-                //     class: "p-button"
-                // }
+                }
             ]
         },
         logo: UbuConCmLogo
-    },
-    // Indico data, only used by the (unlinked) timetable and topics pages.
-    // Featured speakers on the home page come from src/data/speakers.ts.
-    featuredSpeakers: {
-        indicoExportUrl: "", // TODO: set once UbuCon Cameroon has an Indico event
-        contributionIds: [] as number[],
-    },
-    topics: {
-        last: {
-            // TODO: set once UbuCon Cameroon has an Indico event
-            cont: "",
-            sessions: "",
-        }
-    },
-    timetable: {
-        halls: ["hall1", "hall2", "hall3"], // labels come from messages: Hall 1, 2, 3
-        indicoExportUrl: "", // TODO: set once UbuCon Cameroon has an Indico event
-        baseUrl: "https://events.canonical.com",
-        showDetails: "", // TODO: set once UbuCon Cameroon has an Indico event
-        difficulty: {
-            beginner: [] as number[],
-            intermediate: [] as number[],
-            advanced: [] as number[]
-        }
     },
     cityBanner: {
         cityImage: CityImage

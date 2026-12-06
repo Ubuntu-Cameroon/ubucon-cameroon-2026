@@ -29,7 +29,6 @@ export type WebSiteConfig = {
         /** X/Twitter handle without @ */
         twitter?: string;
     };
-    indicoBase: string,
     faviconPath: string;
     navigation: (locale: Locale) => Array<{
         label: string;
@@ -61,27 +60,6 @@ export type WebSiteConfig = {
             target?: string;
         }>;
         logo: ImageMetadata | string;
-    };
-    featuredSpeakers: {
-        indicoExportUrl: string;
-        contributionIds: number[];
-    };
-    topics: {
-        last: {
-            cont: string,
-            sessions: string
-        }
-    }
-    timetable: {
-        halls: string[];
-        indicoExportUrl: string;
-        baseUrl: string;
-        showDetails: string;
-        difficulty: {
-            beginner: number[];
-            intermediate: number[];
-            advanced: number[];
-        };
     };
     cityBanner: {
         cityImage: ImageMetadata | string;

@@ -1,11 +1,14 @@
 ---
-// Static schedule of PyCon Cameroon and UbuCon Cameroon 2026.
-// It reads from src/data/program.ts, so it does not need an Indico event.
+// Schedule of UbuCon Cameroon 2026 (Day 2 of PyCon Cameroon 2026), laid out like the
+// UbuCon Korea timetable. Data comes from src/data/program.ts, not from Indico.
 import { getRelativeLocaleUrlList } from 'astro:i18n';
 import Shell from "../../../layouts/Shell.astro";
 import { useTranslations, type TranslationKey } from "../../../i18n/utils.ts";
 import { extractLocaleFromUrl } from "../../../paraglide/runtime";
-import { programDays, pyconAgendaUrl, pyconSessionBaseUrl, type ProgramSession } from "../../../data/program";
+import {
+	programDays, programUpdated, pyconAgendaUrl, pyconSessionBaseUrl, transitionMinutes,
+	type ProgramSession,
+} from "../../../data/program";
 
 export function getStaticPaths() {
 	return getRelativeLocaleUrlList().map((locale) => {
@@ -18,26 +21,45 @@ export function getStaticPaths() {
 
 const locale = extractLocaleFromUrl(Astro.url) ?? "en";
 const m = useTranslations(locale);
+const intlLocale = locale === "fr" ? "fr-FR" : "en-GB";
 
-const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+const dayFormat = new Intl.DateTimeFormat(intlLocale, {
 	weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Douala"
 });
+const updatedFormat = new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: "Africa/Douala" });
 
-const langLabel = (lang?: ProgramSession["lang"]) => {
-	if (!lang) return "";
-	if (lang === "en") return m("schedule_lang_en");
-	if (lang === "fr") return m("schedule_lang_fr");
-	return m("schedule_lang_bilingual");
+const toMinutes = (t: string) => { const [h, mm] = t.split(":").map(Number); return h * 60 + mm; };
+const toTime = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+const isPause = (s: ProgramSession) => s.type === "break" || s.type === "social";
+
+// End times follow the PyCon Cameroon agenda: a session ends when the next row starts,
+// minus the transition when the next row is another session.
+const withEnd = (sessions: ProgramSession[]) => sessions.map((s, i) => {
+	const next = sessions[i + 1];
+	if (!next) return { ...s, end: undefined, minutes: undefined };
+	const end = toMinutes(next.time) - (!isPause(s) && !isPause(next) ? transitionMinutes : 0);
+	return { ...s, end: toTime(end), minutes: end - toMinutes(s.time) };
+});
+
+const langBadge = (lang?: ProgramSession["lang"]) => {
+	if (lang === "en") return { short: "EN", label: m("schedule_lang_en") };
+	if (lang === "fr") return { short: "FR", label: m("schedule_lang_fr") };
+	if (lang === "enfr") return { short: "EN / FR", label: m("schedule_lang_bilingual") };
+	if (lang === "fren") return { short: "FR / EN", label: m("schedule_lang_bilingual") };
+	return undefined;
 };
 
 const typeChip: Record<ProgramSession["type"], string> = {
 	keynote: "p-chip--positive",
-	talk: "p-chip",
-	workshop: "p-chip--information",
-	panel: "p-chip--caution",
-	lightning: "p-chip--caution",
+	talk: "p-chip--information",
+	workshop: "p-chip--caution",
+	panel: "p-chip",
+	lightning: "p-chip",
 	social: "p-chip",
+	break: "p-chip",
 };
+
+const title = (s: ProgramSession) => (locale === "fr" && s.titleFr) ? s.titleFr : s.title;
 ---
 
 <Shell title={m("schedule_title")} description={m("schedule_description")}>
@@ -45,88 +67,235 @@ const typeChip: Record<ProgramSession["type"], string> = {
 	<div class="grid-row">
 		<h1>{m("schedule_title")}</h1>
 		<p>{m("schedule_description")}</p>
-		<p>
-			<a class="p-button--positive" href={pyconAgendaUrl} target="_blank" rel="noopener">{m("schedule_full_pycon")}</a>
-		</p>
 		<hr class="p-rule">
+		<p id="schedule-guide">
+			<span class="guide-items">
+				<span class="guide-item">
+					<span class="featured" aria-hidden="true">●</span>
+					<span>{m("schedule_featured")}</span>
+				</span>
+				<span class="guide-item">
+					<span class="lang-badge">EN / FR</span>
+					<span>{m("schedule_lang_legend")}</span>
+				</span>
+			</span>
+			<span class="guide-item">
+				<i class="p-icon--show" aria-hidden="true"></i>
+				<span>{m("schedule_last_updated")}</span>
+				<time datetime={programUpdated}>{updatedFormat.format(new Date(`${programUpdated}T12:00:00+01:00`))}</time>
+			</span>
+		</p>
 	</div>
 
-	{programDays.map((day) => (
-		<section class={`p-section schedule-day${day.ubucon ? " is-ubucon" : ""}`} aria-labelledby={`schedule-${day.key}`}>
-			<div class="grid-row">
-				<h2 id={`schedule-${day.key}`} class="p-heading--3">
-					{m("schedule_day")} {day.dayNumber} · {dateFormat.format(new Date(`${day.date}T12:00:00+01:00`))}
-					<br />
-					<span class="p-text--small-caps">{day.ubucon ? m("schedule_ubucon_day") : m("schedule_pycon_day")}</span>
+	{programDays.map((day) => {
+		const sessions = withEnd(day.sessions);
+		const rooms = [...new Set(day.sessions.map((s) => s.room).filter((r): r is string => !!r))];
+		return (
+		<section class="grid-row schedule-day" aria-labelledby={`schedule-${day.key}`}>
+			<div class="schedule-heading">
+				<h2 id={`schedule-${day.key}`} class="p-heading--4 u-no-margin--bottom">
+					{m("schedule_day")} {day.dayNumber} · {dayFormat.format(new Date(`${day.date}T12:00:00+01:00`))}
 				</h2>
-				<table class="schedule-table">
+				<a class="p-button--positive u-no-margin--bottom" href={pyconAgendaUrl} target="_blank" rel="noopener">
+					{m("schedule_full_pycon")}
+				</a>
+			</div>
+			<div class="schedule-scroll">
+				<table class="schedule-table u-table-layout--auto">
+					<caption class="u-off-screen">{m("schedule_title")} · {dayFormat.format(new Date(`${day.date}T12:00:00+01:00`))}</caption>
 					<thead>
 						<tr>
-							<th class="schedule-time">{m("timetable_time")}</th>
-							<th>{m("schedule_session_details")}</th>
-							<th class="schedule-room">{m("schedule_room")}</th>
+							<th scope="col" class="schedule-time">{m("timetable_time")}</th>
+							{rooms.map((room) => (
+								<th scope="col">{m("schedule_room")} {room}</th>
+							))}
 						</tr>
 					</thead>
 					<tbody>
-						{day.sessions.map((s) => (
-							<tr class={s.ubuntu ? "is-ubuntu" : ""}>
-								<th scope="row" class="schedule-time">{s.time}</th>
-								<td>
-									<p class="u-no-margin--bottom">
-										<span class={typeChip[s.type]}><span class="p-chip__value">{m(`schedule_type_${s.type}` as TranslationKey)}</span></span>
-										{s.ubuntu && day.ubucon === false ? (
-											<span class="p-chip--positive"><span class="p-chip__value">{m("schedule_ubuntu_badge")}</span></span>
-										) : null}
-									</p>
-									<p class="u-no-margin--bottom">
-										{s.pyconId ? (
-											<a href={`${pyconSessionBaseUrl}${s.pyconId}`} target="_blank" rel="noopener"><strong>{s.title}</strong></a>
-										) : (
-											<strong>{s.title}</strong>
+						{sessions.map((s) => {
+							const badge = langBadge(s.lang);
+							if (isPause(s)) {
+								return (
+									<tr class="is-pause">
+										<th scope="row" class="schedule-time">
+											{s.time}{s.end && <><br /><span class="u-text--muted">{s.end}</span></>}
+										</th>
+										<td colspan={Math.max(rooms.length, 1)}>{title(s)}</td>
+									</tr>
+								);
+							}
+							const sessionRooms = s.room ? rooms.map((r) => r === s.room) : rooms.map(() => true);
+							const before = Math.max(sessionRooms.indexOf(true), 0);
+							const span = sessionRooms.filter(Boolean).length;
+							const after = Math.max(rooms.length - before - span, 0);
+							return (
+								<tr>
+									<th scope="row" class="schedule-time">
+										{s.time}{s.end && <><br /><span class="u-text--muted">{s.end}</span></>}
+									</th>
+									{Array.from({ length: before }).map(() => <td></td>)}
+									<td colspan={Math.max(span, 1)} class="session">
+										<div class="session__meta">
+											<span class={typeChip[s.type]}>
+												<span class="p-chip__value">
+													{m(`schedule_type_${s.type}` as TranslationKey)}{s.minutes ? ` · ${s.minutes} ${m("schedule_min")}` : ""}
+												</span>
+											</span>
+											{s.type === "keynote" && s.speaker && (
+												<span class="featured" title={m("schedule_featured")}>●<span class="u-off-screen">{m("schedule_featured")}</span></span>
+											)}
+											{badge && <span class="lang-badge" title={badge.label}>{badge.short}<span class="u-off-screen"> ({badge.label})</span></span>}
+										</div>
+										<h3 class="p-heading--5 session__title">
+											{s.pyconId ? (
+												<a href={`${pyconSessionBaseUrl}${s.pyconId}`} target="_blank" rel="noopener">{s.title}</a>
+											) : s.title}
+										</h3>
+										<ul class="session__info u-text--muted">
+											{s.speaker && (
+												<li>
+													<i class="p-icon--user" aria-hidden="true"></i>
+													<span><span class="u-off-screen">{m("schedule_speakers")}: </span>{s.speaker}</span>
+												</li>
+											)}
+											{s.category && (
+												<li>
+													<i class="p-icon--topic" aria-hidden="true"></i>
+													<span><span class="u-off-screen">{m("schedule_category")}: </span>{s.category}</span>
+												</li>
+											)}
+										</ul>
+										{(s.video || s.slides) && (
+											<p class="p-text--small u-no-margin--bottom">
+												{s.video && <a href={s.video} target="_blank" rel="noopener">{m("schedule_video")} ›</a>}
+												{s.video && s.slides && " · "}
+												{s.slides && <a href={s.slides} target="_blank" rel="noopener">{m("schedule_slides")} ›</a>}
+											</p>
 										)}
-									</p>
-									<p class="p-text--small u-text--muted">
-										{[s.speaker, langLabel(s.lang), s.category].filter(Boolean).join(" · ")}
-									</p>
-									{(s.video || s.slides) && (
-										<p class="p-text--small">
-											{s.video && <a href={s.video} target="_blank" rel="noopener">{m("schedule_video")} ›</a>}
-											{s.video && s.slides && " · "}
-											{s.slides && <a href={s.slides} target="_blank" rel="noopener">{m("schedule_slides")} ›</a>}
-										</p>
-									)}
-								</td>
-								<td class="schedule-room">{s.room ?? ""}</td>
-							</tr>
-						))}
+									</td>
+									{Array.from({ length: after }).map(() => <td></td>)}
+								</tr>
+							);
+						})}
 					</tbody>
 				</table>
 			</div>
 		</section>
-	))}
+		);
+	})}
 </div>
 </Shell>
 
-<style lang="scss">
-.schedule-table {
-	width: 100%;
-}
+<style>
+	#schedule-guide {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 1em;
+		max-width: 100%;
+	}
 
-.schedule-time {
-	width: 5rem;
-	white-space: nowrap;
-}
+	.guide-items {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.5em;
+	}
 
-.schedule-room {
-	width: 6rem;
-}
+	.guide-item {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5em;
+	}
 
-.schedule-day.is-ubucon h2 {
-	border-inline-start: 0.25rem solid #e95420;
-	padding-inline-start: 0.75rem;
-}
+	.featured {
+		color: #9f6986;
+	}
 
-tr.is-ubuntu {
-	box-shadow: inset 0.25rem 0 0 #e95420;
-}
+	.lang-badge {
+		display: inline-block;
+		padding: 0 0.4em;
+		border: 1px solid currentColor;
+		border-radius: 0.2em;
+		font-size: 0.8125rem;
+		line-height: 1.4;
+		white-space: nowrap;
+	}
+
+	.schedule-heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 1rem;
+	}
+
+	.schedule-scroll {
+		overflow-x: auto;
+	}
+
+	.schedule-table {
+		width: 100%;
+		min-width: 20rem;
+	}
+
+	.schedule-time {
+		width: 6rem;
+		white-space: nowrap;
+		vertical-align: top;
+	}
+
+	.session {
+		box-shadow: inset 0.25rem 0 0 #e95420;
+		padding-inline-start: 1rem;
+	}
+
+	.session__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5em;
+		margin-bottom: 0.5rem;
+	}
+
+	.session__meta .p-chip,
+	.session__meta [class^="p-chip--"] {
+		margin: 0;
+	}
+
+	.session__title {
+		padding-top: 0 !important;
+		margin-bottom: 0.25rem !important;
+	}
+
+	.session__info {
+		list-style: none;
+		margin: 0 0 0.5rem;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25em 1em;
+	}
+
+	.session__info li {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5em;
+		margin: 0;
+	}
+
+	.session__info i {
+		flex-shrink: 0;
+	}
+
+	tr.is-pause th,
+	tr.is-pause td {
+		background: rgba(0, 0, 0, 0.04);
+		font-style: italic;
+	}
+
+	:global(.is-dark) tr.is-pause th,
+	:global(.is-dark) tr.is-pause td {
+		background: rgba(255, 255, 255, 0.06);
+	}
 </style>
