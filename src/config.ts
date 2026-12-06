@@ -42,6 +42,10 @@ export const WebsiteConfig = {
                     {
                         label: m["nav_programs_cfp_mdc"](),
                         link: "https://cm.pycon.org"
+                    },
+                    {
+                        label: m["nav_programs_schedule"](),
+                        link: `/${locale}/programs/schedule`
                     }
                     // Topics page reads from an Indico event. Re-enable once UbuCon Cameroon has one.
                     // {
@@ -52,18 +56,6 @@ export const WebsiteConfig = {
             //             label: m["nav_programs_timetable"](),
             //             link: `/${locale}/programs/timetable`
             //         },
-            //         {
-            //             label: m["nav_programs_speakers"](),
-            //             link: "https://events.canonical.com/event/126/contributions/speakers"
-            //         },
-            //         {
-            //             label: m["nav_programs_social"](),
-            //             link: "https://github.com/ubuntu-kr/ksp-toolkits/blob/master/ksp/ksp-20250809/readme.md"
-            //         },
-            //         {
-            //             label: m["nav_programs_lunch"](),
-            //             link: `/${locale}/programs/lunch`
-            //         }
                 ]
             },
             {
@@ -77,10 +69,6 @@ export const WebsiteConfig = {
                     {
                         label: m["nav_sponsors_our"](),
                         link: `/${locale}/sponsors/our-sponsors/`
-                    },
-                    {
-                        label: m["nav_sponsors_patrons"](),
-                        link: `/${locale}/sponsors/patrons/`
                     }
                 ]
             },
@@ -105,11 +93,6 @@ export const WebsiteConfig = {
             label: "PyCon Cameroon",
             link: "https://cm.pycon.org",
             childs: []
-        },
-        {
-            label: "🎟️",
-            link: "/tickets",
-            childs: []
         }
     ],
     footer: {
@@ -127,8 +110,8 @@ export const WebsiteConfig = {
             const locale = currentLocale ?? baseLocale;
             return [
                 {
-                    label: m["nav_buy_ticket"](),
-                    link: "/tickets",
+                    label: m["mainBanner_schedule"](),
+                    link: `/${locale}/programs/schedule`,
                     class: "p-button--positive",
                     target: "_self"
                 },
@@ -148,32 +131,27 @@ export const WebsiteConfig = {
         logo: UbuConCmLogo
     },
     featuredSpeakers: {
-        indicoExportUrl: "https://events.canonical.com/export/event/126.json?detail=contributions&occ=yes&pretty=yes",
+        indicoExportUrl: "", // TODO: set once UbuCon Cameroon has an Indico event
         contributionIds: [] as number[],
         speakerIds: [] as Speakers,
-    //     contributionIds: [27, 5, 16, 9, 2, 8],
-    //     speakerIds: [
-    //         { db_id: 981, user: 3035 }, { db_id: 979, user: 1123 }, { db_id: 978, user: 939 },
-    //         { db_id: 986, user: 4167 }, { db_id: 952, user: 4181 }, { db_id: 532, user: 4182 },
-    //         { db_id: 975, user: 4176 }, { db_id: 999, user: 836 },
-    //     ],
-        fullSchedulesUrl: "https://events.canonical.com/event/126/contributions/"
+        fullSchedulesUrl: "" // TODO: set once UbuCon Cameroon has an Indico event
     },
     topics: {
         last: {
-            cont: "https://events.canonical.com/export/event/126.json?detail=contributions&occ=yes&pretty=yes",
-            sessions: "https://events.canonical.com/event/126/contributions/",
+            // TODO: set once UbuCon Cameroon has an Indico event
+            cont: "",
+            sessions: "",
         }
     },
     timetable: {
-        halls: ["jeju", "donghae", "dokdo"], // labels come from messages: Hall 1, 2, 3
-        indicoExportUrl: "https://events.canonical.com/export/timetable/126.json",
+        halls: ["hall1", "hall2", "hall3"], // labels come from messages: Hall 1, 2, 3
+        indicoExportUrl: "", // TODO: set once UbuCon Cameroon has an Indico event
         baseUrl: "https://events.canonical.com",
-        showDetails: "https://events.canonical.com/event/126/timetable/?layout=room",
+        showDetails: "", // TODO: set once UbuCon Cameroon has an Indico event
         difficulty: {
-            beginner: [4, 5, 6, 8, 10, 11, 13, 18, 19, 25, 30],
-            intermediate: [9, 3, 12, 2, 1],
-            advanced: [20, 16]
+            beginner: [] as number[],
+            intermediate: [] as number[],
+            advanced: [] as number[]
         }
     },
     cityBanner: {

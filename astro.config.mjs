@@ -26,7 +26,7 @@ export default defineConfig({
     ],
   },
   image: {
-    domains: ["events.canonical.com", "www.debian.org"],
+    domains: ["events.canonical.com"],
     remotePatterns: [{ protocol: "https" }]
   },
   site: "https://2026.ubuntu-cm.org",

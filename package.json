@@ -1,5 +1,5 @@
 {
-  "name": "uck",
+  "name": "ubucon-cameroon-2026",
   "type": "module",
   "version": "26.1.0",
   "scripts": {
@@ -17,7 +17,7 @@
     "@types/jsdom": "^28.0.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "astro": "^7.1.1",
+    "astro": "^7.4.14",
     "jsdom": "^29.0.2",
     "marked-react": "^4.0.0",
     "react": "^19.2.5",

@@ -5,7 +5,6 @@ import jsdom from "jsdom";
 import Shell from "@layouts/Shell.astro";
 import { extractLocaleFromUrl, setLocale } from '@paraglide/runtime';
 import { m } from "@paraglide/messages";
-import { servicesVersion } from 'typescript';
 
 type TopicTrack = {
     title: string;
@@ -89,13 +88,7 @@ setLocale(locale ?? "en");
                 const trackBreak = track.title.split("(");
 
                 const talks = fullSessionInfo.filter((session: { track: string })  => {
-                    if (session.track && session.track.trim() === track.title.trim()) {
-                        return true;
-                    } else if (session.track === "데이터와 인공지능 (Data and AI)" && track.title === "인공지능과 에이전트 (AI and Agent)") {
-                        return true;
-                    }
-
-                    return false;
+                    return Boolean(session.track && session.track.trim() === track.title.trim());
                 });
 
                 return (

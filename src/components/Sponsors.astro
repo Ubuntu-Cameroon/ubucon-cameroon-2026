@@ -1,11 +1,18 @@
 ---
-import { sponsors } from "@data/sponsors";
+import { sponsors, type SponsorLevelName } from "@data/sponsors";
 import SponsorLogoAndModal from "@components/SponsorLogoAndModal.tsx";
 import { extractLocaleFromUrl } from "../paraglide/runtime";
 import * as m from "../paraglide/messages";
 
 const locale = extractLocaleFromUrl(Astro.url);
 const levels = sponsors.filter((level) => level.list.length > 0);
+const levelLabels: Record<SponsorLevelName, () => string> = {
+    "Diamond": m["sponsor_level_diamond"],
+    "Speaker dinner": m["sponsor_level_speaker_dinner"],
+    "Bronze": m["sponsor_level_bronze"],
+    "Community": m["sponsor_level_community"],
+    "Hosting": m["sponsor_level_hosting"],
+};
 ---
 
 {levels.length > 0 && (
@@ -16,7 +23,7 @@ const levels = sponsors.filter((level) => level.list.length > 0);
         <div class="p-section--shallow">
             <div class="grid-row--25-75">
                 <div class="grid-col">
-                    <h3>{level.sponsorLevelName}</h3>
+                    <h3>{levelLabels[level.sponsorLevelName]()}</h3>
                 </div>
                 <div class="grid-col p-logo-section">
                     <hr class="p-rule" />
@@ -30,6 +37,7 @@ const levels = sponsors.filter((level) => level.list.length > 0);
                                     description={item.description ?? ""}
                                     url={item.url}
                                     level={level.sponsorLevelName}
+                                    levelLabel={levelLabels[level.sponsorLevelName]()}
                                     locale={locale}
                                     showPopup={level.showPopup}
                                     invertedLogo={item.logoDarkTheme}

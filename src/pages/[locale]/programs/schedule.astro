@@ -1,0 +1,125 @@
+---
+// Static schedule of PyCon Cameroon and UbuCon Cameroon 2026.
+// It reads from src/data/program.ts, so it does not need an Indico event.
+import { getRelativeLocaleUrlList } from 'astro:i18n';
+import Shell from "../../../layouts/Shell.astro";
+import { useTranslations, type TranslationKey } from "../../../i18n/utils.ts";
+import { extractLocaleFromUrl } from "../../../paraglide/runtime";
+import { programDays, pyconAgendaUrl, pyconSessionBaseUrl, type ProgramSession } from "../../../data/program";
+
+export function getStaticPaths() {
+	return getRelativeLocaleUrlList().map((locale) => {
+		let localeItem = locale.split('/')[1];
+		return {
+			params: { locale: localeItem },
+		};
+	});
+}
+
+const locale = extractLocaleFromUrl(Astro.url) ?? "en";
+const m = useTranslations(locale);
+
+const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+	weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Douala"
+});
+
+const langLabel = (lang?: ProgramSession["lang"]) => {
+	if (!lang) return "";
+	if (lang === "en") return m("schedule_lang_en");
+	if (lang === "fr") return m("schedule_lang_fr");
+	return m("schedule_lang_bilingual");
+};
+
+const typeChip: Record<ProgramSession["type"], string> = {
+	keynote: "p-chip--positive",
+	talk: "p-chip",
+	workshop: "p-chip--information",
+	panel: "p-chip--caution",
+	lightning: "p-chip--caution",
+	social: "p-chip",
+};
+---
+
+<Shell title={m("schedule_title")}>
+<div class="p-section p-strip is-shallow" role="main">
+	<div class="grid-row">
+		<h1>{m("schedule_title")}</h1>
+		<p>{m("schedule_description")}</p>
+		<p>
+			<a href={pyconAgendaUrl} target="_blank" rel="noopener">{m("schedule_full_pycon")} ›</a>
+		</p>
+		<hr class="p-rule">
+	</div>
+
+	{programDays.map((day, idx) => (
+		<section class={`p-section schedule-day${day.ubucon ? " is-ubucon" : ""}`} aria-labelledby={`schedule-${day.key}`}>
+			<div class="grid-row">
+				<h2 id={`schedule-${day.key}`} class="p-heading--3">
+					{m("schedule_day")} {idx + 1} · {dateFormat.format(new Date(`${day.date}T12:00:00+01:00`))}
+					<br />
+					<span class="p-text--small-caps">{day.ubucon ? m("schedule_ubucon_day") : m("schedule_pycon_day")}</span>
+				</h2>
+				<table class="schedule-table">
+					<thead>
+						<tr>
+							<th class="schedule-time">{m("timetable_time")}</th>
+							<th>{m("schedule_session_details")}</th>
+							<th class="schedule-room">{m("schedule_room")}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{day.sessions.map((s) => (
+							<tr class={s.ubuntu ? "is-ubuntu" : ""}>
+								<th scope="row" class="schedule-time">{s.time}</th>
+								<td>
+									<p class="u-no-margin--bottom">
+										<span class={typeChip[s.type]}><span class="p-chip__value">{m(`schedule_type_${s.type}` as TranslationKey)}</span></span>
+										{s.ubuntu && day.ubucon === false ? (
+											<span class="p-chip--positive"><span class="p-chip__value">{m("schedule_ubuntu_badge")}</span></span>
+										) : null}
+									</p>
+									<p class="u-no-margin--bottom">
+										{s.pyconId ? (
+											<a href={`${pyconSessionBaseUrl}${s.pyconId}`} target="_blank" rel="noopener"><strong>{s.title}</strong></a>
+										) : (
+											<strong>{s.title}</strong>
+										)}
+									</p>
+									<p class="p-text--small u-text--muted">
+										{[s.speaker, langLabel(s.lang), s.category].filter(Boolean).join(" · ")}
+									</p>
+								</td>
+								<td class="schedule-room">{s.room ?? ""}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	))}
+</div>
+</Shell>
+
+<style lang="scss">
+.schedule-table {
+	width: 100%;
+}
+
+.schedule-time {
+	width: 5rem;
+	white-space: nowrap;
+}
+
+.schedule-room {
+	width: 6rem;
+}
+
+.schedule-day.is-ubucon h2 {
+	border-inline-start: 0.25rem solid #e95420;
+	padding-inline-start: 0.75rem;
+}
+
+tr.is-ubuntu {
+	box-shadow: inset 0.25rem 0 0 #e95420;
+}
+</style>

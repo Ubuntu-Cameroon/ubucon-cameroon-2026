@@ -4,7 +4,7 @@ Website for UbuCon Cameroon 2026, the event of the Ubuntu Cameroon Community, he
 
 The site follows the [Ubuntu design guidelines](https://design.ubuntu.com) and uses [Vanilla Framework](https://vanillaframework.io). It is built with [Astro](https://astro.build) and is available in English and French (translations live in `messages/en.json` and `messages/fr.json`, plus the pages under `src/pages/en/` and `src/pages/fr/`).
 
-This site is adapted from the [UbuCon Korea 2026 website](https://github.com/ubuntu-kr/2026.ubuntu-kr.org). Thanks to the Ubuntu Korea Community.
+This site is adapted from the UbuCon Korea 2026 website by the Ubuntu Korea Community.
 
 ## Getting started
 

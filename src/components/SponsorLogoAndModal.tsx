@@ -8,6 +8,7 @@ import useTheme from "src/hooks/useTheme";
 type SponsorLogoAndModalProps = {
     name: string,
     level: string,
+    levelLabel?: string,
     logoImageSrc: string,
     locale?: Locale,
     description: string,
@@ -30,6 +31,7 @@ export default function SponsorLogoAndModal(props: SponsorLogoAndModalProps) {
     };
     const closeKeyListener = (e: KeyboardEvent) => closeHandler(e);
     setLocale(props.locale ?? "en");
+    const levelId = props.level.toLowerCase().replace(/\s+/g, "-");
 
 
     console.log(theme);
@@ -41,7 +43,7 @@ export default function SponsorLogoAndModal(props: SponsorLogoAndModalProps) {
                     setModalOpen(true); 
                     document.addEventListener("keydown", closeKeyListener);
                 }
-            }} aria-controls={`modal-${props.level}-${props.index}`}>
+            }} aria-controls={`modal-${levelId}-${props.index}`}>
                 {props.prevSponsored &&
                     <p aria-label={`Sponsored ${props.prevSponsored} times`} style={{ display: 'block', width: "100%", marginBottom: "-1rem", textAlign: "end" }}>
                         <span className="p-badge">
@@ -59,10 +61,10 @@ export default function SponsorLogoAndModal(props: SponsorLogoAndModalProps) {
                 />
             </button>
            
-            <div className="p-modal" id={`modal-${props.level}-${props.index}`} style={{display: modalOpen && props.showPopup ? "flex" : "none"}}>
+            <div className="p-modal" id={`modal-${levelId}-${props.index}`} style={{display: modalOpen && props.showPopup ? "flex" : "none"}}>
             <section className="p-modal__dialog" role="dialog" aria-modal={modalOpen && props.showPopup ? "true":"false"} aria-labelledby="modal-title" aria-describedby="modal-description">
                 <header className="p-modal__header">
-                    <h2 className="p-modal__title sponsor-title" id={`modal-${props.level}-${props.level}-title`}>
+                    <h2 className="p-modal__title sponsor-title" id={`modal-${levelId}-${props.index}-title`}>
                         <span>{m["sponsor_about"]()}</span>
                         {props.prevSponsored &&
                             <span className="p-chip " aria-label={`Sponsored ${props.prevSponsored} times`}>
@@ -82,7 +84,7 @@ export default function SponsorLogoAndModal(props: SponsorLogoAndModalProps) {
                     />
                 </div>
                 <h1>{props.name}</h1>
-                <b>{props.level}</b>
+                <b>{props.levelLabel ?? props.level}</b>
                 <Markdown>
                     {props.description}
                 </Markdown>
