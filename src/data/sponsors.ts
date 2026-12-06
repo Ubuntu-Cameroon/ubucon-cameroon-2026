@@ -18,6 +18,8 @@ import jetbrainsLogo from "@assets/sponsors/jetbrains.webp";
 import jetbrainsLogoWhiteBg from "@assets/sponsors/jetbrains_white_bg.webp";
 import defnaLogo from "@assets/sponsors/defna.png";
 import pythonAnywhereLogo from "@assets/sponsors/pythonanywhere.svg";
+// From https://cm.pycon.org/images/branding/python-cameroon-logo.webp
+import pythonCameroonLogo from "@assets/sponsors/python-cameroon.webp";
 
 export type Sponsor = {
     name: string,
@@ -25,10 +27,12 @@ export type Sponsor = {
     logoDarkTheme?: string,
     url: string,
     description: string,
+    /** French description; the English one is used when missing. */
+    descriptionFr?: string,
     prevSponsored?: number,
 }
 
-export type SponsorLevelName = "Diamond" | "Speaker dinner" | "Bronze" | "Community" | "Hosting";
+export type SponsorLevelName = "Diamond" | "Speaker dinner" | "Bronze" | "Community" | "Hosting" | "Partner";
 
 type Sponsors = {
     sponsorLevelName: SponsorLevelName,
@@ -158,6 +162,22 @@ export const sponsors = [
                 logoUrl: pythonAnywhereLogo.src,
                 url: "https://www.pythonanywhere.com",
                 description: "PythonAnywhere is an online environment for developing and hosting Python applications in the browser.",
+            },
+        ] as Sponsor[]
+    },
+    {
+        sponsorLevelName: "Partner",
+        sizeOnLargeScreen: 3,
+        sizeOnMediumScreen: 3,
+        sizeOnSmallScreen: 2,
+        showPopup: true,
+        list: [
+            {
+                name: "Python Cameroon",
+                logoUrl: pythonCameroonLogo.src,
+                url: "https://linkedin.com/company/PythonCameroon",
+                description: "Python Cameroon is the Python user group in Cameroon and the organizer of PyCon Cameroon. It co-organized UbuCon × PyCon Cameroon 2026 with Ubuntu Cameroon.",
+                descriptionFr: "Python Cameroun est le groupe d'utilisateurs Python du Cameroun et l'organisateur de la PyCon Cameroon. Il a co-organisé l'UbuCon × PyCon Cameroon 2026 avec Ubuntu Cameroun.",
             },
         ] as Sponsor[]
     }

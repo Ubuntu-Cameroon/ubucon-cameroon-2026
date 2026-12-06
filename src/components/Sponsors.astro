@@ -12,6 +12,7 @@ const levelLabels: Record<SponsorLevelName, () => string> = {
     "Bronze": m["sponsor_level_bronze"],
     "Community": m["sponsor_level_community"],
     "Hosting": m["sponsor_level_hosting"],
+    "Partner": m["sponsor_level_partner"],
 };
 ---
 
@@ -34,7 +35,7 @@ const levelLabels: Record<SponsorLevelName, () => string> = {
                                     name={item.name}
                                     index={idx}
                                     logoImageSrc={item.logoUrl}
-                                    description={item.description ?? ""}
+                                    description={(locale === "fr" && item.descriptionFr) || item.description || ""}
                                     url={item.url}
                                     level={level.sponsorLevelName}
                                     levelLabel={levelLabels[level.sponsorLevelName]()}

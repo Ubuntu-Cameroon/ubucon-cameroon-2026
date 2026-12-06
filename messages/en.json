@@ -29,7 +29,7 @@
     "blogBanner_title": "Latest from our blog",
     "blogBanner_empty": "We are preparing for the latest news. Stay tuned!",
     "blogBanner_learnMore": "Learn more",
-    "our_sponsors": "Our Sponsors",
+    "our_sponsors": "Sponsors and partners",
     "sponsor_about": "About the sponsor",
     "sponsor_prev": "Sponsored {count} times",
     "visit_website": "Visit website",
@@ -187,5 +187,6 @@
     "schedule_shared_title": "Someone shared %n% session(s) with you.",
     "schedule_shared_import": "Save these sessions",
     "schedule_shared_dismiss": "Dismiss",
-    "schedule_toast_imported": "%n% session(s) added to My schedule"
+    "schedule_toast_imported": "%n% session(s) added to My schedule",
+    "sponsor_level_partner": "Partner"
 }
