@@ -1,4 +1,4 @@
-// Sessions of UbuCon Cameroon 2026, held on Day 2 of PyCon Cameroon 2026 (September 18).
+// Sessions of the UbuCon Cameroon day of UbuCon × PyCon Cameroon 2026: Day 2, September 18.
 // The full PyCon Cameroon programme is at pyconAgendaUrl.
 // Source: https://cm.pycon.org/2026/en/agenda (copied on 2026-12-06).
 

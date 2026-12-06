@@ -1,6 +1,6 @@
-# UbuCon Cameroon 2026
+# UbuCon × PyCon Cameroon 2026
 
-Website for UbuCon Cameroon 2026, the event of the Ubuntu Cameroon Community, held in Yaoundé from September 17 to 19, 2026, co-located with PyCon Cameroon.
+Website for UbuCon × PyCon Cameroon 2026, the joint event of the Ubuntu Cameroon Community (UbuCon Cameroon) and the first PyCon Cameroon, held in Yaoundé from September 17 to 19, 2026.
 
 The site follows the [Ubuntu design guidelines](https://design.ubuntu.com) and uses [Vanilla Framework](https://vanillaframework.io). It is built with [Astro](https://astro.build) and is available in English and French (translations live in `messages/en.json` and `messages/fr.json`, plus the pages under `src/pages/en/` and `src/pages/fr/`).
 

@@ -8,7 +8,7 @@ type CommitteeMember = {
     profileImageUrl: string;
 };
 
-// TODO: add the UbuCon Cameroon 2026 organizing committee.
+// TODO: add the UbuCon × PyCon Cameroon 2026 organizing committee.
 // Example:
 // {
 //     name: "Full Name",

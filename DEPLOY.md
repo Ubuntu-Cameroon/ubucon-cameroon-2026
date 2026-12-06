@@ -1,4 +1,4 @@
-# Deploying the UbuCon Cameroon 2026 website
+# Deploying the UbuCon × PyCon Cameroon 2026 website
 
 The site is built with Astro and published to GitHub Pages by
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) on every push to `main`.

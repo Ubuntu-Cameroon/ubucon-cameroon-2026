@@ -7,7 +7,7 @@ import { baseLocale, setLocale } from "./paraglide/runtime.js";
 import type { WebSiteConfig } from "./types/config.types.ts";
 
 export const WebsiteConfig = {
-    siteTitle: "UbuCon Cameroon 2026",
+    siteTitle: "UbuCon × PyCon Cameroon 2026",
     siteDescription: "Yaoundé, Cameroon | September 17–19, 2026 | Co-located with PyCon Cameroon",
     siteUrl: "https://2026.ubuntu-cm.org",
     // Slim notice at the top of every page. Set enabled to false for the next edition.

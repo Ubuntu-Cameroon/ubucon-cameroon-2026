@@ -1,5 +1,5 @@
 ---
-// Schedule of UbuCon Cameroon 2026 (Day 2 of PyCon Cameroon 2026), laid out like the
+// Schedule of the UbuCon Cameroon day of UbuCon × PyCon Cameroon 2026 (Day 2), laid out like the
 // UbuCon Korea timetable. Data comes from src/data/program.ts, not from Indico.
 // Filters, "My schedule" and reminders are added by the script at the bottom
 // (progressive enhancement: without JavaScript the table still works).
@@ -110,7 +110,7 @@ const scheduleText = {
 		</p>
 
 		<div id="schedule-tools" class="schedule-tools" role="region" aria-label={m("schedule_tools_label")}
-			data-year={event.year} data-end-date={event.endDate} data-utc-offset={event.utcOffset}
+			data-year={event.year} data-event-name={WebsiteConfig.siteTitle} data-end-date={event.endDate} data-utc-offset={event.utcOffset}
 			data-text={JSON.stringify(scheduleText)} hidden>
 			<div class="p-notification--information" id="schedule-ended" hidden>
 				<div class="p-notification__content">
@@ -325,6 +325,9 @@ const scheduleText = {
 		const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 		const text: Text = JSON.parse(tools.dataset.text ?? "{}");
 		const year = tools.dataset.year ?? "";
+		const eventName = tools.dataset.eventName ?? "";
+		// ASCII prefix for downloaded file names
+		const filePrefix = `ubucon-pycon-cameroon-${year}`;
 		const utcOffset = tools.dataset.utcOffset ?? "+00:00";
 		const savedKey = `ubucon-cm-${year}-saved`;
 		const notifyKey = `ubucon-cm-${year}-notify`;
@@ -477,7 +480,7 @@ const scheduleText = {
 		};
 		const buildIcs = (list: HTMLElement[]) => {
 			const stamp = icsDate(Date.now());
-			const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", `PRODID:-//Ubuntu Cameroon//UbuCon Cameroon ${year}//EN`, "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+			const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", `PRODID:-//Ubuntu Cameroon//${eventName}//EN`, "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${icsText(eventName)}`];
 			for (const row of list) {
 				const d = row.dataset;
 				const begin = start(row);
@@ -488,7 +491,7 @@ const scheduleText = {
 					`DTSTAMP:${stamp}`,
 					`DTSTART:${icsDate(begin)}`,
 					`DTEND:${icsDate(end)}`,
-					`SUMMARY:${icsText(d.title ?? "")}`,
+					`SUMMARY:${icsText(`${d.title ?? ""} · ${eventName}`)}`,
 					`LOCATION:${icsText(d.location ?? "")}`,
 					`URL:${d.url ?? ""}`,
 					`DESCRIPTION:${icsText([d.speaker ? `${text.speakers}: ${d.speaker}` : "", d.url ?? ""].filter(Boolean).join("\n"))}`,
@@ -593,7 +596,7 @@ const scheduleText = {
 					cal.className = "p-button--base is-small u-no-margin--bottom my-schedule__calendar";
 					cal.textContent = text.addCalendar;
 					cal.setAttribute("aria-label", `${text.addCalendar}: ${d.title}`);
-					cal.addEventListener("click", () => download(`ubucon-cm-${year}-${d.id}.ics`, buildIcs([row])));
+					cal.addEventListener("click", () => download(`${filePrefix}-${d.id}.ics`, buildIcs([row])));
 					actions.append(cal);
 				}
 				li.append(time, titleEl, actions);
@@ -614,12 +617,12 @@ const scheduleText = {
 			actions.hidden = false;
 			actions.querySelector(".session__save")!.addEventListener("click", () => toggleSaved(row.dataset.id ?? ""));
 			actions.querySelector(".session__calendar")!.addEventListener("click", () => {
-				download(`ubucon-cm-${year}-${row.dataset.id}.ics`, buildIcs([row]));
+				download(`${filePrefix}-${row.dataset.id}.ics`, buildIcs([row]));
 			});
 		}
 		$("#calendar-saved").addEventListener("click", () => {
 			const items = savedFutureRows();
-			if (items.length) download(`ubucon-cm-${year}-my-schedule.ics`, buildIcs(items));
+			if (items.length) download(`${filePrefix}.ics`, buildIcs(items));
 		});
 		$("#notify-saved").addEventListener("click", async () => {
 			if (!("Notification" in window)) { status.textContent = text.notifyUnsupported; return; }

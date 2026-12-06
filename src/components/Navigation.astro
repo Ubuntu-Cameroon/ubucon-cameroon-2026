@@ -136,3 +136,12 @@ const locale = extractLocaleFromUrl(Astro.url);
 
     initNavDropdowns(".p-navigation__item--dropdown-toggle");
 </script>
+
+<style>
+    /* Keep the event name and the menu button on one line on narrow phones. */
+    @media (max-width: 459px) {
+        .p-navigation__logo-title {
+            font-size: 0.9375rem;
+        }
+    }
+</style>

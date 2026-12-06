@@ -1,4 +1,4 @@
-// Speakers of UbuCon Cameroon 2026 (Day 2 of PyCon Cameroon 2026, September 18).
+// Speakers of the UbuCon Cameroon day of UbuCon × PyCon Cameroon 2026 (Day 2, September 18).
 // Source: https://cm.pycon.org/2026/en/agenda and https://cm.pycon.org/2026/en/speakers (copied on 2026-12-06).
 // Photos are from cm.pycon.org, resized to 400 px.
 

@@ -1,4 +1,4 @@
-// Sponsors of PyCon Cameroon and UbuCon Cameroon 2026, as listed in the joint
+// Sponsors of UbuCon × PyCon Cameroon 2026, as listed in the joint
 // event report: https://cm.pycon.org/report
 // Logo files are in src/assets/sponsors/. Levels with no sponsors are hidden.
 
@@ -68,7 +68,7 @@ export const sponsors = [
                 logoUrl: awsLogo.src,
                 logoDarkTheme: awsLogoWhite.src,
                 url: "https://aws.amazon.com",
-                description: "Amazon Web Services is Amazon's cloud platform, and it hosted the speaker dinner of PyCon and UbuCon Cameroon 2026.",
+                description: "Amazon Web Services is Amazon's cloud platform, and it hosted the speaker dinner of UbuCon × PyCon Cameroon 2026.",
             },
         ] as Sponsor[]
     },
