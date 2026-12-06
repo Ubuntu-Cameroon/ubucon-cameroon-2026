@@ -1,0 +1,33 @@
+---
+// EN | FR pill, in the style of the Ubuntu Cameroon website.
+// Links to the same page in the other language.
+import { locales } from "../../paraglide/runtime";
+
+const current = (Astro.currentLocale ?? "en") as string;
+const names: Record<string, string> = { en: "English", fr: "Français" };
+const path = Astro.url.pathname;
+const prefix = new RegExp(`^/(${locales.join("|")})(?=/|$)`);
+const hrefFor = (code: string) => (prefix.test(path) ? path.replace(prefix, `/${code}`) : `/${code}/`);
+const groupLabel = current === "fr" ? "Langue" : "Language";
+---
+
+<nav class="cm-lang-switch" aria-label={groupLabel}>
+    {locales.map((code) =>
+        code === current ? (
+            <span class="cm-lang-switch__item is-active" aria-current="true" lang={code} title={names[code]}>
+                {code.toUpperCase()}
+            </span>
+        ) : (
+            <a
+                class="cm-lang-switch__item"
+                href={hrefFor(code)}
+                hreflang={code}
+                lang={code}
+                title={names[code]}
+                aria-label={names[code]}
+            >
+                {code.toUpperCase()}
+            </a>
+        ),
+    )}
+</nav>

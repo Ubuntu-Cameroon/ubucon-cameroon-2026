@@ -1,11 +1,9 @@
 ---
 import Layout from '@layouts/Layout.astro';
 import Navigation from '@components/Navigation.astro';
-import LocaleSwither from '@components/LocaleSwither.astro';
 import { WebsiteConfig } from "../config";
 import { extractLocaleFromUrl, setLocale } from "@paraglide/runtime";
 import { m } from "@paraglide/messages";
-import ThemeSwither from '@components/ThemeSwither.astro';
 interface Props {
 	title?: string;
 	description?: string;
@@ -36,8 +34,6 @@ setLocale(locale ?? "en");
     </main>
     <footer class="l-footer--sticky p-strip--dark" role="contentinfo">
         <div class="u-fixed-width">
-            <LocaleSwither/>
-            <ThemeSwither/>
             <div class="p-logo-section--dense">
                 <div class="p-logo-section__items" style={{ 
                     display: "flex", 

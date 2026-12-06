@@ -3,6 +3,8 @@ import { WebsiteConfig } from "../config";
 import type { SubMenuItem } from "../types/config.types";
 import UbuntuCmSymbolWhite from "@assets/UbuntuCmSymbolWhite.svg"
 import { extractLocaleFromUrl } from "../paraglide/runtime";
+import ThemeToggle from "@components/nav/ThemeToggle.astro";
+import LanguageSwitch from "@components/nav/LanguageSwitch.astro";
 
 const locale = extractLocaleFromUrl(Astro.url);
 ---
@@ -21,6 +23,10 @@ const locale = extractLocaleFromUrl(Astro.url);
                     </div>
                     <span class="p-navigation__logo-title">{WebsiteConfig.headerBrand}</span>
                 </a>
+            </div>
+            <div class="cm-nav-tools cm-nav-tools--mobile">
+                <LanguageSwitch />
+                <ThemeToggle />
             </div>
             <a href="#navigation"
                 class="p-navigation__toggle--open" aria-haspopup="menu" aria-expanded="false"
@@ -79,6 +85,13 @@ const locale = extractLocaleFromUrl(Astro.url);
                     )
                 ))}
             </ul>
+            <div class="cm-nav-tools cm-nav-tools--menu">
+                <LanguageSwitch />
+            </div>
+            <div class="cm-nav-tools cm-nav-tools--desktop">
+                <LanguageSwitch />
+                <ThemeToggle />
+            </div>
         </nav>
     </div>
 </header>
@@ -137,11 +150,174 @@ const locale = extractLocaleFromUrl(Astro.url);
     initNavDropdowns(".p-navigation__item--dropdown-toggle");
 </script>
 
-<style>
-    /* The banner column is a quarter of the width on large screens: keep the name whole. */
+<style is:global>
+    /* Language pill and theme toggle, in the style of the Ubuntu Cameroon website. */
+    .cm-nav-tools {
+        align-items: center;
+        display: flex;
+        flex: 0 0 auto;
+        gap: 0.5rem;
+    }
+    .cm-nav-tools--desktop {
+        margin-left: auto;
+        padding-left: 1rem;
+    }
+    .cm-nav-tools--mobile {
+        margin-left: auto;
+        padding-right: 0.25rem;
+    }
+    @media (min-width: 1036px) {
+        .cm-nav-tools--mobile {
+            display: none;
+        }
+    }
+    @media (max-width: 1035px) {
+        .cm-nav-tools--desktop {
+            display: none;
+        }
+        .p-navigation__tagged-logo {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+    }
+
+    .cm-lang-switch {
+        border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+        border-radius: 999px;
+        display: inline-flex;
+        padding: 2px;
+    }
+    .cm-lang-switch__item {
+        align-items: center;
+        border-radius: 999px;
+        color: inherit;
+        display: inline-flex;
+        font-size: 0.875rem;
+        font-weight: 600;
+        justify-content: center;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        min-height: 40px;
+        min-width: 44px;
+        padding: 0 0.75rem;
+        text-decoration: none;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .cm-lang-switch__item:visited {
+        color: inherit;
+    }
+    .cm-lang-switch__item:hover {
+        background: color-mix(in srgb, currentColor 14%, transparent);
+        text-decoration: none;
+    }
+    .cm-lang-switch__item.is-active {
+        background: #e95420;
+        color: #fff;
+    }
+
+    .cm-theme-toggle {
+        align-items: center;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 50%;
+        color: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        flex: 0 0 auto;
+        height: 44px;
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+        position: relative;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+        width: 44px;
+    }
+    .cm-theme-toggle:hover {
+        background: color-mix(in srgb, currentColor 14%, transparent);
+        border-color: color-mix(in srgb, currentColor 30%, transparent);
+    }
+    .cm-theme-toggle svg {
+        position: absolute;
+        transition: opacity 0.3s ease, transform 0.4s ease;
+    }
+    /* Dark theme: show the sun. Light theme: show the moon. */
+    .cm-theme-toggle__moon,
+    html[data-cm-theme="light"] .cm-theme-toggle__sun {
+        opacity: 0;
+        transform: rotate(-90deg) scale(0.5);
+    }
+    html[data-cm-theme="light"] .cm-theme-toggle__moon {
+        opacity: 1;
+        transform: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .cm-theme-toggle svg {
+            transition: none;
+        }
+    }
+
+    /* Small phones: the language pill moves into the opened menu panel. */
+    .cm-nav-tools--menu {
+        display: none;
+    }
+    @media (max-width: 459px) {
+        .cm-nav-tools--mobile {
+            gap: 0.125rem;
+            padding-right: 0;
+        }
+        .cm-nav-tools--mobile .cm-lang-switch {
+            display: none;
+        }
+        .cm-nav-tools--menu {
+            display: flex;
+            padding: 0.75rem 1.5rem 1rem;
+        }
+    }
+
+    /* Small phones: the event name may wrap onto two lines. */
+    @media (max-width: 459px) {
+        .p-navigation .p-navigation__logo-title {
+            white-space: normal !important;
+            line-height: 1.2;
+        }
+    }
+
+    /* Desktop: keep the menu, the language pill and the theme toggle on one line.
+       On narrower laptop screens the links are tighter and the event name may wrap. */
+    @media (min-width: 1036px) {
+        .p-navigation__items > li > .p-navigation__link {
+            padding-left: 0.5rem;
+        }
+        .p-navigation__items[aria-label="Main menu"] {
+            flex-wrap: nowrap;
+        }
+        .cm-nav-tools--desktop {
+            padding-left: 0.5rem;
+        }
+    }
     @media (min-width: 1036px) and (max-width: 1279px) {
-        .p-navigation__logo-title {
+        .p-navigation .p-navigation__banner {
+            flex: 0 0 auto;
+            max-width: none;
+            width: auto;
+        }
+        .p-navigation .p-navigation__logo-title {
             font-size: 1rem;
+        }
+        .p-navigation__items[aria-label="Main menu"] > li > .p-navigation__link {
+            font-size: 0.875rem;
+        }
+        .cm-nav-tools--desktop {
+            gap: 0.25rem;
+        }
+    }
+    @media (min-width: 1036px) and (max-width: 1199px) {
+        .p-navigation__items[aria-label="Main menu"] > li > .p-navigation__link {
+            padding-left: 0.25rem;
+        }
+        .cm-nav-tools--desktop {
+            padding-left: 0.25rem;
         }
     }
 </style>
+

@@ -115,13 +115,9 @@ export const WebsiteConfig = {
             }
         ];
     },
-    subNavigation: [
-        {
-            label: "PyCon Cameroon",
-            link: "https://cm.pycon.org",
-            childs: []
-        }
-    ],
+    // Right-hand menu items. Empty so the language pill and the theme toggle fit;
+    // PyCon Cameroon is in the Links menu.
+    subNavigation: [] as { label: string, link: string, childs: { label: string, link: string }[] }[],
     footer: {
         copyright: "© 2026-Present Ubuntu Cameroon Community. Ubuntu and Canonical are registered trademarks of Canonical Ltd. Unless otherwise noted, content licensed under CC BY 4.0 source code under MIT.",
         contactUs: "mailto:contact@ubuntu-cm.org",
