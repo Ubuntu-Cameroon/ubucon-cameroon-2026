@@ -19,7 +19,7 @@ const locale = extractLocaleFromUrl(Astro.url);
                             alt=""
                         />
                     </div>
-                    <span class="p-navigation__logo-title">{WebsiteConfig.siteTitle}</span>
+                    <span class="p-navigation__logo-title">{WebsiteConfig.headerBrand}</span>
                 </a>
             </div>
             <a href="#navigation"
@@ -138,15 +138,8 @@ const locale = extractLocaleFromUrl(Astro.url);
 </script>
 
 <style>
-    /* Keep the event name and the menu button on one line on narrow phones. */
-    @media (max-width: 459px) {
-        .p-navigation__logo-title {
-            font-size: 0.9375rem;
-        }
-    }
-
-    /* The banner column is a quarter of the width on large screens. */
-    @media (min-width: 1036px) and (max-width: 1439px) {
+    /* The banner column is a quarter of the width on large screens: keep the name whole. */
+    @media (min-width: 1036px) and (max-width: 1279px) {
         .p-navigation__logo-title {
             font-size: 1rem;
         }

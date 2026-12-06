@@ -8,6 +8,12 @@ import type { WebSiteConfig } from "./types/config.types.ts";
 
 export const WebsiteConfig = {
     siteTitle: "UbuCon × PyCon Cameroon 2026",
+    // Short name shown next to the logo in the header: the series name and the year of
+    // this edition (set in event.year below), e.g. "UbuCon Cameroon 2026".
+    seriesName: "UbuCon Cameroon",
+    get headerBrand() {
+        return `${this.seriesName} ${this.event.year}`;
+    },
     siteDescription: "Yaoundé, Cameroon | September 17–19, 2026 | UbuCon Cameroon and the first PyCon Cameroon, together",
     siteUrl: "https://2026.ubuntu-cm.org",
     // Slim notice at the top of every page. Set enabled to false for the next edition.

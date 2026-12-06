@@ -7,6 +7,10 @@ export interface SubMenuItem {
 
 export type WebSiteConfig = {
     siteTitle: string;
+    /** Series name, e.g. "UbuCon Cameroon". */
+    seriesName: string;
+    /** Header text next to the logo: seriesName + event year. */
+    readonly headerBrand: string;
     siteDescription: string;
     siteUrl: string;
     event: {
