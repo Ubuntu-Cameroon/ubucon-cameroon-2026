@@ -1,4 +1,4 @@
-# UbuCon × PyCon Cameroon 2026
+# UbuCon Cameroon 2026
 
 Website for UbuCon × PyCon Cameroon 2026, the joint event of the Ubuntu Cameroon Community (UbuCon Cameroon) and the first PyCon Cameroon, held in Yaoundé from September 17 to 19, 2026.
 
